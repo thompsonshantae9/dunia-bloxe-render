@@ -462,6 +462,103 @@ export function act(verb: string, role: Role, c: ActCtx): CharState {
       s.propR = "kunciBesar";
       s.bounce = 0.3;
       break;
+    // === BAPAK GALAK DI ANGKOT revisi kamera (kimie 2026-12-30) ===
+    // Duduk rapi sebangku di dalam angkot, jarak antarpenumpang tetap,
+    // TANPA bounce/loncat: ekspresi dari wajah + tangan + lean halus.
+    case "akDudukManja":
+    case "akDudukLembut":
+    case "akDudukCemburu":
+    case "akDudukSenyum":
+    case "akDudukPanik":
+    case "akDudukKaget":
+    case "akDudukSedih":
+    case "akDudukMenangis":
+    case "akDudukMohon":
+    case "akDudukClap":
+    case "akHpPanik": {
+      const seatX = role === "H" ? -1.55 : role === "P" ? -0.55 : 0.45;
+      s.p = [seatX, -0.01, -1.68];
+      s.ry = 0;
+      s.sit = 1;
+      if (verb === "akDudukManja") { set("soft", [0.7, -0.35, 1.2], [1.1 + slow * 0.1, -0.1, 0.6]); s.headTilt = 0.22; s.lean = 0.08; }
+      else if (verb === "akDudukLembut") { set("soft", [0.55, -0.3, 1.1], [0.55, 0.3, 1.1]); s.headTilt = 0.14; }
+      else if (verb === "akDudukCemburu") { set("jealous", [0.25, -0.5, 1.9], [1.5 + wav * 0.1, 0.05, 0.15]); s.lean = 0.14; }
+      else if (verb === "akDudukSenyum") { set("grin", [0.3, 0.3, 0.7], [0.4, 2.1 + wav * 0.2, 0.4]); s.headTilt = 0.12; }
+      else if (verb === "akDudukPanik") { set("panic", [2.1 + wav * 0.25, 0.7, 0.5], [2.1 - wav * 0.25, 0.7, 0.5]); s.lean = -0.06; }
+      else if (verb === "akDudukKaget") { set("shock", [1.05, 0.75, 1.5], [1.05, 0.75, 1.5]); s.lean = -0.1; }
+      else if (verb === "akDudukSedih") { set("sad", [0.25, 0.05, 0.3], [0.25, 0.05, 0.3]); s.headTilt = 0.18; s.lean = 0.3; }
+      else if (verb === "akDudukMenangis") { set("cry", [1.35, -0.2, 2.15], [1.35, -0.2, 2.15]); s.lean = 0.16; s.headTilt = slow * 0.05; }
+      else if (verb === "akDudukMohon") { set("soft", [1.05, -0.28, 1.65], [1.05, 0.28, 1.65]); s.headTilt = 0.18; s.lean = 0.12; }
+      else if (verb === "akDudukClap") { const o = Math.abs(Math.sin(lt * 5)) * 0.3; set("grin", [1.0, -0.42 - o, 0.85], [1.0, -0.42 - o, 0.85]); }
+      else { set("panic", [2.0 + wav * 0.25, 0.7, 0.5], [1.3, -0.05, 0.45]); s.lean = -0.06; s.propR = "hpBapak"; }
+      break;
+    }
+    // Berdiri di lorong depan bangku, full body utuh, tanpa loncat.
+    case "akBerdiriMarah":
+      s.p = [0.45, 0, -0.5]; s.ry = 0;
+      set("angry", [0.2, 0.8, 1.95], [0.2 + Math.max(0, wav) * 0.8, 0.35, 1.95 - Math.max(0, wav) * 1.4]);
+      s.lean = 0.2;
+      break;
+    case "akBerdiriTantang":
+      s.p = [0.45, 0, -0.5]; s.ry = 0;
+      set("angry", [0.15, 0.3, 0.35], [1.5 + wav * 0.05, 0.05, 0.1]);
+      s.lean = 0.14;
+      break;
+    case "akBerdiriTertawa":
+      s.p = [0.45, 0, -0.5]; s.ry = 0;
+      set("laughbig", [0.45, 0.55, 1.85], [1.25, 0.15, 0.5]);
+      s.lean = -0.08 + wav * 0.04;
+      break;
+    case "akBerdiriRestu":
+      s.p = [0.45, 0, -0.5]; s.ry = 0;
+      set("soft", [1.15, -0.4, 0.9], [1.15, 0.4, 0.9]);
+      s.headTilt = 0.12; s.lean = 0.06;
+      break;
+    case "akBerdiriMenunduk":
+      s.p = [-0.55, 0, -0.5]; s.ry = 0;
+      set("sad", [0.2, 0.05, 0.25], [0.2, 0.05, 0.25]);
+      s.lean = 0.42 + 0.08 * Math.sin(lt * 1.8); s.headTilt = 0.1;
+      break;
+    case "akLamar":
+      s.p = [-0.55, -0.24, -0.5]; s.ry = 0; s.sit = 0.55;
+      set("worry", [0.55, -0.1, 0.7], [1.25, -0.05, 0.45]);
+      s.lean = 0.1; s.propR = "kotakCincin";
+      break;
+    // Berdua depan angkot sebelum naik (shot drone pembuka).
+    case "akNaikManja":
+      s.p = [-0.85, 0, 0.55]; s.ry = 0.12;
+      set("soft", [0.7, -0.35, 1.2], [1.1 + slow * 0.1, -0.1, 0.6]);
+      s.headTilt = 0.2; s.lean = 0.06;
+      break;
+    case "akNaikLembut":
+      s.p = [0.15, 0, 0.55]; s.ry = -0.12;
+      set("soft", [0.55, -0.3, 1.1], [0.55, 0.3, 1.1]);
+      s.headTilt = 0.12;
+      break;
+    // Turun angkot berurutan rapi: pintu -> anak tangga -> tanah -> jalan
+    // ke titik akhir, kaki menyentuh tiap pijakan, tanpa loncat.
+    case "akTurun": {
+      const t0 = role === "H" ? 0 : role === "P" ? 0.75 : 1.55;
+      const dur = 1.85;
+      const q = clamp((lt - t0) / dur);
+      const e = ease(q);
+      const finX = role === "H" ? -1.35 : role === "P" ? -0.35 : 0.7;
+      // jalur: dalam pintu (1.7,0.66,-1.8) -> tangga1 (1.7,0.44,-1.15)
+      // -> tangga2 (1.7,0.22,-0.75) -> tanah (1.55,0,-0.25) -> akhir
+      const pts: V3[] = [[1.7, 0.66, -1.8], [1.7, 0.44, -1.15], [1.7, 0.22, -0.75], [1.55, 0, -0.25], [finX, 0, 0.4]];
+      const seg = Math.min(3, Math.floor(e * 4));
+      const sq = ease(clamp(e * 4 - seg));
+      const a = pts[seg], b2 = pts[seg + 1];
+      s.p = [lerp(a[0], b2[0], sq), lerp(a[1], b2[1], sq), lerp(a[2], b2[2], sq)];
+      const moving = q > 0 && q < 1;
+      s.walk = moving ? 0.85 : 0;
+      s.ry = q >= 1 ? 0 : seg < 3 ? 0.15 : -Math.PI / 2 + 0.35 * sq;
+      if (role === "T") { set("panic", [2.0 + wav * 0.25, 0.7, 0.5], [1.3, -0.05, 0.45]); s.propR = "hpIbu"; }
+      else if (role === "H") set(q >= 1 ? "soft" : "smile", [0.55, -0.3, 1.1], [0.55, 0.3, 1.1]);
+      else set(q >= 1 ? "soft" : "smile", [0.55, -0.3, 1.1], [0.55, 0.3, 1.1]);
+      if (moving && role !== "T") { s.armL = undefined; s.armR = undefined; }
+      break;
+    }
     default:
       if (talking) set("smile", [0.2, 0.2, 0.4], [0.75 + wav * 0.25, 0.2, 1.1]);
   }
@@ -522,6 +619,31 @@ export function camera(kind: string, u: number, hx: number): { pos: V3; look: V3
       return { pos: [hx + 2.6 - u, 1.2, 5.4], look: [hx + 0.6, 1.05, 0], fov: 44 };
     case "crane":
       return mix(K(0, [0, 1.5, 5], [0, 1.1, 0]), K(1, [1.5, 6.2, 11.5], [0, 1, -2], 46));
+    // === Kamera revisi kimie 2026-12-30: depan full body / close emosi,
+    // berdua berdampingan full body, samping sebentar, drone zoom turun,
+    // tracking jalan depan->samping, gerak pelan halus tanpa kejut. ===
+    case "akDrone":
+      return mix(K(0, [0, 10.5, 14.5], [0, 0.8, -1.6], 44), K(1, [-0.35, 1.9, 5.2], [-0.35, 1.0, 0.2], 40));
+    case "akBerdua":
+      return mix(K(0, [-0.75, 1.62, 3.1], [-1.05, 1.0, -1.3], 39), K(1, [-0.95, 1.58, 2.75], [-1.05, 1.02, -1.35], 38));
+    case "akBerduaLamar":
+      return mix(K(0, [-0.7, 1.55, 3.3], [-1.0, 0.92, -0.9], 39), K(1, [-0.9, 1.5, 2.95], [-1.0, 0.95, -0.95], 38));
+    case "akBertiga":
+      return mix(K(0, [0.15, 1.72, 4.95], [-0.4, 1.0, -1.1], 40), K(1, [-0.1, 1.68, 4.6], [-0.4, 1.02, -1.15], 39));
+    case "akDepanH":
+      return mix(K(0, [-1.35, 1.55, 2.5], [-1.55, 0.98, -1.55], 38), K(1, [-1.48, 1.52, 2.2], [-1.55, 1.0, -1.6], 37));
+    case "akDepanP":
+      return mix(K(0, [-0.35, 1.55, 2.5], [-0.55, 0.98, -1.55], 38), K(1, [-0.48, 1.52, 2.2], [-0.55, 1.0, -1.6], 37));
+    case "akDepanT":
+      return mix(K(0, [0.65, 1.6, 3.1], [0.45, 1.0, -0.55], 38), K(1, [0.52, 1.56, 2.8], [0.45, 1.02, -0.55], 37));
+    case "akCloseH":
+      return mix(K(0, [-1.3, 1.62, 1.15], [-1.55, 1.28, -1.6], 37), K(1, [-1.42, 1.6, 0.85], [-1.55, 1.3, -1.62], 36));
+    case "akCloseP":
+      return mix(K(0, [-0.3, 1.62, 1.15], [-0.55, 1.28, -1.6], 37), K(1, [-0.42, 1.6, 0.85], [-0.55, 1.3, -1.62], 36));
+    case "akSamping":
+      return mix(K(0, [3.6, 1.65, 1.4], [-0.55, 1.02, -1.3], 40), K(1, [2.3, 1.62, 3.2], [-0.55, 1.04, -1.3], 39));
+    case "akTrackingTurun":
+      return mix(K(0, [2.6, 1.8, 6.6], [0.85, 1.0, -0.8], 40), K(1, [0.1, 1.64, 7.0], [-0.3, 0.95, 0.05], 39));
     default:
       return mix(K(0, [1.8, 2.3, 7.4], [0, 1.1, -0.6], 42), K(1, [-0.8, 1.9, 6.2], [0, 1.1, -0.4], 40));
   }
