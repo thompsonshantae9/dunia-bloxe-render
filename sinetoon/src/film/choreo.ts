@@ -103,13 +103,14 @@ export function act(verb: string, role: Role, c: ActCtx): CharState {
     case "sitcry":
       set("sad", [1.35, -0.2, 2.05], [1.35, -0.2, 2.05]);
       s.sit = 1;
-      s.p = [x, -0.32, z];
+      s.p = [x, -0.12, z]; s.shadowY = 0; // seat anchor: kaki kontak lantai
       s.lean = 0.24;
       s.bounce = 0.12;
       break;
     case "sit":
-      set(talking ? "smile" : "neutral", [0.55, 0.12, 0.8], talking ? [0.9 + wav * 0.2, 0.15, 1.2] : [0.55, 0.12, 0.8]);
+      set(talking ? "smile" : "neutral", [0.55, -0.3, 1.1], talking ? [0.9 + wav * 0.2, 0.15, 1.2] : [0.55, 0.3, 1.1]);
       s.sit = 1;
+      s.p = [x, -0.12, z]; s.shadowY = 0;
       break;
     case "think":
       set("worry", [0.3, -0.15, 1.6], [0.75, -0.3, 2.25]);
@@ -248,6 +249,7 @@ export function act(verb: string, role: Role, c: ActCtx): CharState {
       break;
     case "write":
       s.sit = 1;
+      s.p = [x, -0.12, z]; s.shadowY = 0;
       set("neutral", [0.95, -0.1, 0.9], [1.05 + Math.sin(lt * 12) * 0.07, -0.15, 1.0]);
       s.propL = "buku";
       s.lean = 0.2;
@@ -477,7 +479,7 @@ export function act(verb: string, role: Role, c: ActCtx): CharState {
     case "akDudukClap":
     case "akHpPanik": {
       const seatX = role === "H" ? -1.55 : role === "P" ? -0.55 : 0.45;
-      s.p = [seatX, -0.01, -1.68];
+      s.p = [seatX, -0.085, -1.88]; s.shadowY = 0.035;
       s.ry = 0;
       s.sit = 1;
       if (verb === "akDudukManja") { set("soft", [0.7, -0.35, 1.2], [1.1 + slow * 0.1, -0.1, 0.6]); s.headTilt = 0.22; s.lean = 0.08; }
@@ -495,34 +497,44 @@ export function act(verb: string, role: Role, c: ActCtx): CharState {
     }
     // Berdiri di lorong depan bangku, full body utuh, tanpa loncat.
     case "akBerdiriMarah":
-      s.p = [0.45, 0, -0.5]; s.ry = 0;
+      s.p = [0.45, 0.06, -0.5]; s.ry = 0;
       set("angry", [0.2, 0.8, 1.95], [0.2 + Math.max(0, wav) * 0.8, 0.35, 1.95 - Math.max(0, wav) * 1.4]);
       s.lean = 0.2;
       break;
     case "akBerdiriTantang":
-      s.p = [0.45, 0, -0.5]; s.ry = 0;
+      s.p = [0.45, 0.06, -0.5]; s.ry = 0;
       set("angry", [0.15, 0.3, 0.35], [1.5 + wav * 0.05, 0.05, 0.1]);
       s.lean = 0.14;
       break;
     case "akBerdiriTertawa":
-      s.p = [0.45, 0, -0.5]; s.ry = 0;
+      s.p = [0.45, 0.06, -0.5]; s.ry = 0;
       set("laughbig", [0.45, 0.55, 1.85], [1.25, 0.15, 0.5]);
       s.lean = -0.08 + wav * 0.04;
       break;
     case "akBerdiriRestu":
-      s.p = [0.45, 0, -0.5]; s.ry = 0;
+      s.p = [0.45, 0.06, -0.5]; s.ry = 0;
       set("soft", [1.15, -0.4, 0.9], [1.15, 0.4, 0.9]);
       s.headTilt = 0.12; s.lean = 0.06;
       break;
     case "akBerdiriMenunduk":
-      s.p = [-0.55, 0, -0.5]; s.ry = 0;
+      s.p = [-0.55, 0.06, -0.5]; s.ry = 0;
       set("sad", [0.2, 0.05, 0.25], [0.2, 0.05, 0.25]);
       s.lean = 0.42 + 0.08 * Math.sin(lt * 1.8); s.headTilt = 0.1;
       break;
     case "akLamar":
-      s.p = [-0.55, -0.24, -0.5]; s.ry = 0; s.sit = 0.55;
-      set("worry", [0.55, -0.1, 0.7], [1.25, -0.05, 0.45]);
-      s.lean = 0.1; s.propR = "kotakCincin";
+      // berlutut satu lutut di karpet lorong, MENGHADAP Sari di kanan,
+      // kotak cincin terangkat ke arah Sari, lembut merona, tanpa loncat
+      s.p = [-1.0, -0.34, -0.45]; s.ry = 1.18; s.kneel = 1; s.shadowY = 0.06;
+      set("soft", [0.55, -0.25, 1.0], [1.3, -0.05, 0.4]);
+      s.lean = 0.08; s.headTilt = 0.1; s.propR = "kotakCincin";
+      break;
+    case "akDilamarKaget":
+    case "akDilamarLembut":
+      // Sari berdiri menghadap Rian yang berlutut, tangan di dada
+      s.p = [0.05, 0.06, -0.45]; s.ry = -1.18;
+      if (verb === "akDilamarKaget") set("shock", [1.05, -0.35, 1.9], [1.05, 0.35, 1.9]);
+      else set("soft", [0.95, -0.3, 1.85], [0.95, 0.3, 1.85]);
+      s.headTilt = 0.16; s.lean = 0.05;
       break;
     // Berdua depan angkot sebelum naik (shot drone pembuka).
     case "akNaikManja":
@@ -640,6 +652,10 @@ export function camera(kind: string, u: number, hx: number): { pos: V3; look: V3
       return mix(K(0, [-1.3, 1.62, 1.15], [-1.55, 1.28, -1.6], 37), K(1, [-1.42, 1.6, 0.85], [-1.55, 1.3, -1.62], 36));
     case "akCloseP":
       return mix(K(0, [-0.3, 1.62, 1.15], [-0.55, 1.28, -1.6], 37), K(1, [-0.42, 1.6, 0.85], [-0.55, 1.3, -1.62], 36));
+    case "akLamarP":
+      return mix(K(0, [-0.5, 1.52, 3.4], [-0.5, 0.95, -0.45], 39), K(1, [-0.68, 1.44, 2.7], [-0.66, 0.92, -0.45], 38));
+    case "akLamarH":
+      return mix(K(0, [-0.42, 1.55, 3.4], [-0.42, 1.0, -0.45], 39), K(1, [-0.18, 1.5, 2.7], [-0.16, 1.05, -0.45], 38));
     case "akSamping":
       return mix(K(0, [3.6, 1.65, 1.4], [-0.55, 1.02, -1.3], 40), K(1, [2.3, 1.62, 3.2], [-0.55, 1.04, -1.3], 39));
     case "akTrackingTurun":
