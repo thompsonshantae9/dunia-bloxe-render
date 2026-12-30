@@ -228,6 +228,73 @@ function HotelDetail() {
   );
 }
 
+/** Angkot dari luar (terminal): badan besar, pintu geser terbuka kanan,
+ *  anak tangga turun ke tanah, papan trayek. Untuk drone pembuka + turun. */
+function AngkotLuarDetail() {
+  const sign = useMemo(
+    () =>
+      canvasTex(1024, 160, (c) => {
+        c.fillStyle = "#fff6d8"; c.fillRect(0, 0, 1024, 160);
+        c.strokeStyle = "#2458c9"; c.lineWidth = 10; c.strokeRect(8, 8, 1008, 144);
+        c.fillStyle = "#14233f"; c.textAlign = "center"; c.textBaseline = "middle";
+        c.font = "800 74px sans-serif";
+        c.fillText("TERMINAL - PASAR", 512, 84);
+      }),
+    [],
+  );
+  const prims: Prim[] = [
+    // tanah terminal + garis parkir rapi
+    b(0, -0.06, 1.5, 30, 0.1, 16, "#777c85"),
+    b(0, 0.005, 1.15, 9.5, 0.02, 0.16, "#f4f1ea"),
+    b(-3.4, 0.005, 0.2, 0.16, 0.02, 2.1, "#f4f1ea"), b(3.4, 0.005, 0.2, 0.16, 0.02, 2.1, "#f4f1ea"),
+    // badan angkot sisi kamera (depan angkot di kiri)
+    b(-0.55, 1.62, -2.15, 6.6, 2.35, 0.5, "#f2a93b"),
+    b(-0.55, 2.92, -2.15, 6.7, 0.28, 0.56, "#2458c9"),
+    b(-0.55, 0.62, -1.88, 6.6, 0.3, 0.06, "#2458c9"),
+    // kaca depan + jendela penumpang sejajar
+    b(-3.35, 2.15, -1.87, 0.95, 0.95, 0.05, "#9fd4ee", undefined, true),
+    ...[-2.15, -1.05, 0.05].flatMap((x) => [b(x, 2.18, -1.87, 0.92, 0.9, 0.05, "#2c313c"), b(x, 2.18, -1.84, 0.8, 0.78, 0.03, "#bfe6f5", undefined, true)]),
+    // lampu depan + bemper + pelat
+    cy(-3.72, 1.15, -1.86, 0.17, 0.06, "#fff0c8", [Math.PI / 2, 0, 0], true),
+    b(-3.55, 0.55, -1.85, 0.7, 0.3, 0.08, "#2c313c"),
+    b(-3.55, 0.88, -1.84, 0.62, 0.2, 0.03, "#17171c"),
+    // pintu geser TERBUKA di kanan: lubang gelap + daun tergeser ke belakang
+    b(1.7, 1.66, -1.9, 1.25, 2.3, 0.08, "#1c2431"),
+    b(1.7, 2.35, -1.86, 1.05, 0.75, 0.03, "#31435c", undefined, true),
+    b(1.04, 1.66, -1.84, 0.09, 2.36, 0.08, "#2458c9"), b(2.36, 1.66, -1.84, 0.09, 2.36, 0.08, "#2458c9"),
+    b(1.7, 2.86, -1.84, 1.4, 0.1, 0.08, "#2458c9"),
+    b(2.95, 1.66, -1.82, 1.05, 2.3, 0.07, "#2458c9"),
+    b(2.95, 2.35, -1.78, 0.85, 0.75, 0.03, "#bfe6f5", undefined, true),
+    // pegangan + anak tangga turun menyentuh tanah
+    cy(1.16, 1.5, -1.68, 0.035, 2.2, "#c9ced8"), cy(2.24, 1.5, -1.68, 0.035, 2.2, "#c9ced8"),
+    b(1.7, 0.66, -1.72, 1.15, 0.09, 0.5, "#8d9096"),
+    b(1.7, 0.44, -1.18, 1.15, 0.09, 0.5, "#7c8087"),
+    b(1.7, 0.22, -0.78, 1.15, 0.09, 0.5, "#6e7278"),
+    // roda
+    cy(-2.55, 0.44, -1.82, 0.44, 0.22, "#17171c", [Math.PI / 2, 0, 0]),
+    cy(2.15, 0.44, -1.82, 0.44, 0.22, "#17171c", [Math.PI / 2, 0, 0]),
+    cy(-2.55, 0.44, -1.7, 0.2, 0.04, "#c9ced8", [Math.PI / 2, 0, 0]),
+    cy(2.15, 0.44, -1.7, 0.2, 0.04, "#c9ced8", [Math.PI / 2, 0, 0]),
+    // tiang + papan terminal kiri, pohon kanan
+    cy(-4.3, 1.6, -1.6, 0.06, 3.2, "#3a3f4b"),
+    b(4.6, 0.7, -2.6, 0.28, 1.4, 0.28, "#5e3b22"),
+  ];
+  const leaves: Prim[] = [];
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    leaves.push(b(4.6 + Math.cos(a) * 0.55, 2.1 + (i % 3) * 0.4, -2.6 + Math.sin(a) * 0.55, 0.85, 0.85, 0.85, i % 2 ? "#3f7a3a" : "#57a04e"));
+  }
+  return (
+    <>
+      <mesh position={[-0.55, 3.32, -1.86]}>
+        <planeGeometry args={[3.6, 0.56]} />
+        <meshBasicMaterial map={sign} />
+      </mesh>
+      <Prims list={[...prims, ...leaves]} />
+    </>
+  );
+}
+
 function Weather({ rain, stars }: { rain: boolean; stars: boolean }) {
   const ref = useRef<THREE.Group>(null!);
   const drops = useMemo(() => {
@@ -264,7 +331,7 @@ function dressing(story: Story, idx: number): Prim[] {
   const key = story.roles.P && story.scenes.length ? storyKey(story) : "";
   const out: Prim[] = [];
   const place = PLACES[sc.place];
-  if (place.id === story.prof.place) {
+  if (place.id === story.prof.place && place.id !== "angkot") {
     // objek produksi khas profesi
     const spots: [number, number, number][] = sc.interior ? [[-2.5, -1.5, 0.35], [2.6, -1.6, -0.35], [0.2, -2.8, 0]] : [[-2.7, -0.9, 0.35], [2.8, -0.8, -0.35], [0.8, -3, 0]];
     story.prof.objects.forEach((o, i) => {
@@ -339,7 +406,7 @@ function Director({ story, clock, onScene, pullK = 1.25 }: { story: Story; clock
     const aspect = size.width / size.height;
     const pull = aspect < 1 ? 1 + (1 - aspect) * pullK : 1;
     const t = clock.time;
-    const shake = sc.cam === "chase" || story.mood === "aksi" ? 0.014 : 0.004;
+    const shake = sc.cam.startsWith("ak") ? 0 : sc.cam === "chase" || story.mood === "aksi" ? 0.014 : 0.004;
     cam.position.set(k.look[0] + (k.pos[0] - k.look[0]) * pull + Math.sin(t * 5.3) * shake, k.look[1] + (k.pos[1] - k.look[1]) * pull + Math.sin(t * 6.1) * shake, k.look[2] + (k.pos[2] - k.look[2]) * pull);
     cam.lookAt(k.look[0], k.look[1], k.look[2]);
     const pc = cam as THREE.PerspectiveCamera;
@@ -372,7 +439,7 @@ function World({ story, clock, look, pullK }: { story: Story; clock: Clock; look
       const s: CharState = act(scn.acts[role], role, ctx);
       // kamera dialog dracin: close-up pembicara bersih, tokoh lain tidak
       // kepotong separuh / lengan melayang di tepi frame
-      if ((scn.cam === "dialog" || scn.cam === "dialogClose") && line && line.who !== "N" && line.who !== role) s.hidden = true;
+      if ((scn.cam === "dialog" || scn.cam === "dialogClose" || scn.cam.startsWith("akDepan") || scn.cam.startsWith("akClose")) && line && line.who !== "N" && line.who !== role) s.hidden = true;
       // saling memandang
       const speaker = line && line.who !== "N" && line.who !== role ? (line.who as Role) : role === "H" ? "P" : "H";
       if (!s.walk && !s.lie && scn.acts[speaker] !== "hidden") {
@@ -407,8 +474,9 @@ function World({ story, clock, look, pullK }: { story: Story; clock: Clock; look
       <Prims list={set} />
       {!sc.interior && PLACES[sc.place].id === "taman" && <TamanDetail />}
       {sc.interior && PLACES[sc.place].id === "hotel" && <HotelDetail />}
+      {!sc.interior && PLACES[sc.place].id === "angkot" && <AngkotLuarDetail />}
       <Prims list={extra} />
-      {!sc.interior && <Sign text={PLACES[sc.place].sign} />}
+      {!sc.interior && PLACES[sc.place].id !== "angkot" && <Sign text={PLACES[sc.place].sign} />}
       {!sc.interior && <Weather rain={!!TIMES[timeIdx].rain} stars={!!TIMES[timeIdx].night} />}
       <group ref={cart} position={[0, 0, 0.7]} visible={false}>
         {(key === "es" || key === "bakso") && <Prims list={PROPS[key === "es" ? "gerobakEs" : "gerobakBakso"].make()} />}
