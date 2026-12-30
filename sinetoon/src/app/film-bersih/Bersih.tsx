@@ -171,8 +171,91 @@ function hotelStory(): Story {
   };
 }
 
+
+// custom=ekspresi: test pola ekspresi Shorts drama (riset fM2y8DbE294 2026-12-30)
+// 8 adegan x 6 dtk, satu ekspresi besar per adegan, kamera dialog close.
+function ekspresiStory(): Story {
+  const base = makeStory(95);
+  const taman = PLACE_INDEX["taman"];
+  const sc = (actH: string, label: string): Scene => ({
+    place: taman, interior: false, cam: "dialog",
+    acts: { H: actH, P: "hidden", T: "hidden" },
+    lines: [L("H", "Raka", label)],
+  });
+  return {
+    ...base, title: "Test Ekspresi", style: 7, time: 0, sceneLen: 6,
+    names: { H: "Raka", P: "Sari", T: "Bapak" },
+    roles: { H: "Pacar", P: "Pacar", T: "Bapak" },
+    looks: {
+      H: { gender: "p", body: 1, skin: "#d9a06b", hair: 1, outfit: { top: "#2458c9", bottom: "#25304d", shoe: "#17171c", sleeves: true } },
+      P: { gender: "w", body: 0, skin: "#eabb8f", hair: 98, outfit: { top: "#e8413c", bottom: "#8c1c2e", shoe: "#5a1038", skirt: true } },
+      T: { gender: "p", body: 4, skin: "#a5683b", hair: 0, outfit: { top: "#1b2540", bottom: "#1b2540", shoe: "#0d0d12", sleeves: true } },
+    },
+    scenes: [
+      sc("marahBesar", "MARAH!"),
+      sc("kagetBesar", "KAGET!"),
+      sc("sedihBesar", "SEDIH..."),
+      sc("menangisBesar", "MENANGIS!"),
+      sc("tertawaBesar", "TERTAWA!"),
+      sc("cemburu", "CEMBURU..."),
+      sc("panik", "PANIK!"),
+      sc("lembut", "LEMBUT..."),
+    ],
+  };
+}
+
+
+const SARI = (text: string) => L("H", "Sari", text);
+const RIAN = (text: string) => L("P", "Rian", text);
+const BAPAK = (text: string) => L("T", "Bapak", text);
+
+// custom=angkot: film "BAPAK GALAK DI ANGKOT!" dialog ACC kimie 2026-12-30,
+// 18 shot x 4 dtk potongan cepat, ekspresi besar close-up wajah, suara manja/
+// marah sesuai situasi, insert HP Bapak/Ibu + kotak cincin, kamera Seedance
+// dracin (wide -> dialogClose pembicara/lawan -> two/orbit reaksi -> loop).
+function angkotStory(): Story {
+  const base = makeStory(95);
+  const angkot = PLACE_INDEX["angkot"];
+  const sari: Look = { gender: "w", body: 0, skin: "#eabb8f", hair: 98, outfit: { top: "#ff7ba9", bottom: "#c7278f", shoe: "#5a1038", skirt: true } };
+  const rian: Look = { gender: "p", body: 2, skin: "#c4854f", hair: 1, outfit: { top: "#2458c9", bottom: "#25304d", shoe: "#17171c", sleeves: true } };
+  const bapak: Look = { gender: "p", body: 4, skin: "#a5683b", hair: 959, outfit: { top: "#5e3b22", bottom: "#2b2b36", shoe: "#17171c", sleeves: true, hat: "cap", hatColor: "#17171c", } };
+  const penumpang: Look = { gender: "w", body: 0, skin: "#d9a06b", hair: 219, outfit: { top: "#f2a93b", bottom: "#2b5ea7", shoe: "#f4f1ea", skirt: true } };
+  const sc = (cam: string, acts: Record<Role, string>, lines: Line[], tLook: Look = bapak): Scene =>
+    ({ place: angkot, interior: true, cam, acts, lines, lineAtSec: [0.45], looks: { H: sari, P: rian, T: tLook } });
+  return {
+    ...base,
+    title: "Bapak Galak di Angkot!",
+    style: 7,
+    time: 2,
+    sceneLen: 4,
+    names: { H: "Sari", P: "Rian", T: "Bapak" },
+    roles: { H: "Pacar", P: "Pacar", T: "Bapak Galak" },
+    looks: { H: sari, P: rian, T: bapak },
+    scenes: [
+      sc("dracinWide", { H: "manja", P: "lembut", T: "senyumPenumpang" }, [N("Di angkot ini, pacaran mereka ketahuan!")], penumpang),
+      sc("dracinPasangan", { H: "manja", P: "lembut", T: "hidden" }, [SARI("Rian, pegang tanganku dong...")]),
+      sc("dracinPasangan", { H: "cemburuMarah", P: "shock", T: "senyumPenumpang" }, [SARI("Eh, jangan senyum-senyum ke pacarku!")], penumpang),
+      sc("dialogClose", { H: "cemburu", P: "panik", T: "hidden" }, [RIAN("Sari, aku tidak kenal dia!")]),
+      sc("dialogClose", { H: "hpPanik", P: "kagetBesar", T: "hidden" }, [SARI("Bapakku galak! Sembunyi!")]),
+      sc("dialogClose", { H: "panik", P: "sedihBesar", T: "hidden" }, [RIAN("Aku di bawah kursi saja?")]),
+      sc("dialogClose", { H: "kagetBesar", P: "shock", T: "marahBesar" }, [BAPAK("Sari! Laki-laki itu siapa?!")]),
+      sc("dialogClose", { H: "manjaMohon", P: "bow", T: "marahBesar" }, [SARI("Pak, jangan marah ya... dia baik.")]),
+      sc("dialogClose", { H: "menangisBesar", P: "bow", T: "marahBesar" }, [BAPAK("Baik saja tidak cukup!")]),
+      sc("dialogClose", { H: "menangisBesar", P: "sedihBesar", T: "angry" }, [SARI("Pak, aku sayang dia...")]),
+      sc("dialogClose", { H: "menangisBesar", P: "bow", T: "angry" }, [RIAN("Saya Rian, Pak. Saya serius.")]),
+      sc("dialogClose", { H: "shock", P: "think", T: "point" }, [BAPAK("Serius? Buktikan sekarang!")]),
+      sc("dracinOrbit", { H: "kagetBesar", P: "think", T: "senyumPenumpang" }, [N("Semua penumpang menahan napas!")], penumpang),
+      sc("dracinPasangan", { H: "kagetBesar", P: "gugupLamar", T: "hidden" }, [RIAN("Saya mau melamar Sari.")]),
+      sc("dialogClose", { H: "kagetBesar", P: "gugupLamar", T: "hidden" }, [SARI("Rian, kamu serius?")]),
+      sc("dialogClose", { H: "lembut", P: "lembut", T: "tertawaBesar" }, [BAPAK("Akhirnya berani juga kamu!")]),
+      sc("dracinPasangan", { H: "clap", P: "clap", T: "restuLembut" }, [BAPAK("Restu Bapak untuk kalian.")]),
+      sc("dialogClose", { H: "kagetBesar", P: "panik", T: "hpIbuPanik" }, [BAPAK("Aduh, ibumu lebih galak!")]),
+    ],
+  };
+}
+
 export default function Bersih({ storyId, t, style, time, grade, pull = 0.45, custom }: { storyId: number; t: number; style: number | null; time: number | null; grade: boolean; pull?: number; custom?: string }) {
-  const story = useMemo(() => (custom === "selingkuh" ? selingkuhStory() : custom === "putus" ? putusStory() : custom === "dipecat" ? dipecatStory() : custom === "hotel" ? hotelStory() : makeStory(storyId)), [storyId, custom]);
+  const story = useMemo(() => (custom === "selingkuh" ? selingkuhStory() : custom === "putus" ? putusStory() : custom === "dipecat" ? dipecatStory() : custom === "hotel" ? hotelStory() : custom === "ekspresi" ? ekspresiStory() : custom === "angkot" ? angkotStory() : makeStory(storyId)), [storyId, custom]);
   const clock = useRef<Clock>({ time: t, playing: false, seeked: true }).current;
   clock.time = t;
   if (typeof window !== "undefined") (window as unknown as { __setT: (v: number) => void }).__setT = (v: number) => { clock.time = v; clock.seeked = true; };
