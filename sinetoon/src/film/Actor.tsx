@@ -18,7 +18,7 @@ export interface ActorFrame {
   snap: boolean;
 }
 
-const MOODS: Record<Mood, { lid: number; browY: number; browRot: number; smile: number; open: number; pupil: number }> = {
+const MOODS: Record<Mood, { lid: number; browY: number; browRot: number; smile: number; open: number; pupil: number; tear?: number; blush?: number; pupilX?: number }> = {
   neutral: { lid: 0.12, browY: 0, browRot: 0, smile: 0.15, open: 0, pupil: 1 },
   tired: { lid: 0.5, browY: -0.01, browRot: 0.06, smile: -0.1, open: 0, pupil: 1 },
   bored: { lid: 0.45, browY: 0, browRot: 0, smile: 0, open: 0, pupil: 1 },
@@ -30,6 +30,13 @@ const MOODS: Record<Mood, { lid: number; browY: number; browRot: number; smile: 
   sad: { lid: 0.3, browY: 0.03, browRot: -0.4, smile: -0.7, open: 0.1, pupil: 1.2 },
   worry: { lid: 0.1, browY: 0.04, browRot: -0.32, smile: -0.35, open: 0.15, pupil: 0.8 },
   scream: { lid: 0.05, browY: 0.07, browRot: -0.25, smile: -0.3, open: 1, pupil: 0.6 },
+  // Pola ekspresi Shorts drama (riset fM2y8DbE294, 2026-12-30): wajah besar,
+  // alis/mata/mulut ekstrem terbaca 1 detik, air mata mengalir, pipi merona.
+  cry: { lid: 0.42, browY: 0.05, browRot: -0.5, smile: -0.85, open: 0.45, pupil: 1.25, tear: 1 },
+  jealous: { lid: 0.38, browY: -0.02, browRot: 0.3, smile: -0.45, open: 0.08, pupil: 0.85, pupilX: 0.035, blush: 0.5 },
+  panic: { lid: -0.18, browY: 0.09, browRot: -0.35, smile: -0.5, open: 0.85, pupil: 0.5 },
+  soft: { lid: 0.35, browY: 0.03, browRot: -0.15, smile: 0.55, open: 0.05, pupil: 1.2, blush: 0.75 },
+  laughbig: { lid: 0.55, browY: 0.04, browRot: -0.1, smile: 1, open: 0.8, pupil: 1, blush: 0.45 },
 };
 
 /** Putar prop +90° sumbu X agar tegak menghadap kamera saat lengan terangkat ke depan. */
@@ -95,6 +102,16 @@ const EXTRA_HELD: Record<string, () => Prim[]> = {
     b(0, 0.015, 0.15, 0.31, 0.045, 0.012, "#1b2f66"), b(-0.08, -0.11, 0.15, 0.14, 0.035, 0.012, "#7a5a10"),
     cy(0.1, -0.11, 0.15, 0.05, 0.015, "#fff3b0", [Math.PI / 2, 0, 0]),
   ]),
+  hpBapak: () => tegak([
+    b(0, -0.1, 0.12, 0.3, 0.54, 0.04, "#17171c"), b(0, -0.09, 0.145, 0.26, 0.47, 0.015, "#dff6ff", undefined, true),
+    b(0, 0.1, 0.16, 0.26, 0.13, 0.012, "#1b7a43"), sp(0, -0.08, 0.16, 0.13, "#a5683b", 0.13, 0.03),
+    b(0, -0.24, 0.16, 0.19, 0.15, 0.012, "#3a2f4a"), cy(-0.07, -0.31, 0.17, 0.055, 0.015, "#e8413c", [Math.PI/2,0,0]), cy(0.07, -0.31, 0.17, 0.055, 0.015, "#20bf8f", [Math.PI/2,0,0]),
+  ]),
+  hpIbu: () => tegak([
+    b(0, -0.1, 0.12, 0.3, 0.54, 0.04, "#17171c"), b(0, -0.09, 0.145, 0.26, 0.47, 0.015, "#ffe3f0", undefined, true),
+    b(0, 0.1, 0.16, 0.26, 0.13, 0.012, "#c7278f"), sp(0, -0.08, 0.16, 0.13, "#eabb8f", 0.13, 0.03),
+    b(0, -0.24, 0.16, 0.19, 0.15, 0.012, "#8c1c5a"), cy(-0.07, -0.31, 0.17, 0.055, 0.015, "#e8413c", [Math.PI/2,0,0]), cy(0.07, -0.31, 0.17, 0.055, 0.015, "#20bf8f", [Math.PI/2,0,0]),
+  ]),
 };
 const heldPrims = (name: string) => EXTRA_HELD[name]?.() ?? HANDHELD[name]?.make() ?? [];
 
@@ -157,6 +174,8 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
   const browR = useRef<THREE.Group>(null!);
   const mouthOpen = useRef<THREE.Mesh>(null!);
   const mouthCurve = useRef<THREE.Mesh>(null!);
+  const tearL = useRef<THREE.Mesh>(null!);
+  const tearR = useRef<THREE.Mesh>(null!);
   const teeth = useRef<THREE.Mesh>(null!);
   const shadow = useRef<THREE.Mesh>(null!);
   const light = useRef<THREE.PointLight>(null);
@@ -185,6 +204,7 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
       mouth: new THREE.MeshBasicMaterial({ color: "#2a0d0c" }),
       lips: new THREE.MeshBasicMaterial({ color: "#9c3346" }),
       blush: new THREE.MeshBasicMaterial({ color: "#ff6b7a", transparent: true, opacity: 0.28 }),
+      tear: new THREE.MeshBasicMaterial({ color: "#7fd4ff", transparent: true, opacity: 0.9 }),
       glass: mat("#111111", { roughness: 0.4 }),
       bag: mat("#6b4a5e", { transparent: true, opacity: 0.8 }),
       shadow: new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.3, depthWrite: false }),
@@ -265,7 +285,7 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
     headG.current.rotation.set(-c.pitch + Math.sin(t * 1.3 + seed) * 0.015, c.yaw, (s.headTilt ?? 0) + Math.sin(t * 0.9 + seed) * 0.012);
 
     const mood = MOODS[s.mood ?? "neutral"];
-    const talkAmt = f.talking ? 0.18 + 0.8 * Math.abs(Math.sin(t * 12.5) * Math.sin(t * 5.1 + 0.6)) : 0;
+    const talkAmt = f.talking ? (0.18 + 0.8 * Math.abs(Math.sin(t * 12.5) * Math.sin(t * 5.1 + 0.6))) * (1 - Math.abs(mood.smile) * 0.45) : 0;
     const bp = (t + seed * 0.9) % 3.9;
     const blink = bp < 0.16 ? Math.sin((bp / 0.16) * Math.PI) : 0;
     c.lid = damp(c.lid, mood.lid, k);
@@ -283,9 +303,18 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
     }
     for (const p of [pupL.current, pupR.current]) {
       p.scale.setScalar(c.pupil);
-      p.position.x = Math.sin(t * 0.8 + seed) * 0.008 + c.yaw * 0.02;
+      p.position.x = Math.sin(t * 0.8 + seed) * 0.008 + c.yaw * 0.02 + (mood.pupilX ?? 0);
       p.position.y = c.pitch * 0.03;
     }
+    const tearAmt = mood.tear ?? 0;
+    for (const [tr2, sd] of [[tearL.current, 1], [tearR.current, -1]] as const) {
+      if (!tr2) continue;
+      const flow = (t * 0.9 + seed + (sd > 0 ? 0 : 0.45)) % 1;
+      tr2.visible = tearAmt > 0;
+      tr2.scale.set(0.035, 0.05 + flow * 0.16, 0.02);
+      tr2.position.set(sd * eyeX, -0.06 - flow * 0.14, 0.36);
+    }
+    if (m.blush) m.blush.opacity = mood.blush ?? 0.28;
     for (const [br, side] of [[browL.current, 1], [browR.current, -1]] as const) {
       br.position.y = 0.16 + c.browY;
       br.rotation.z = side * c.browRot;
@@ -407,8 +436,7 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
                     )}
                   </group>
                 ))}
-                {look.gender === "w" &&
-                  [-1, 1].map((sd) => (
+                {[-1, 1].map((sd) => (
                     <mesh key={sd} position={[sd * 0.24, -0.11, 0.318]} rotation={[0, sd * 0.65, 0]} scale={[1, 0.6, 1]} material={m.blush}>
                       <circleGeometry args={[0.062, 16]} />
                     </mesh>
@@ -419,6 +447,11 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
                       <capsuleGeometry args={[look.gender === "w" ? 0.014 : 0.022, 0.085, 4, 8]} />
                     </mesh>
                   </group>
+                ))}
+                {([1, -1] as const).map((sd) => (
+                  <mesh key={"tear" + sd} ref={sd === 1 ? tearL : tearR} visible={false} material={m.tear}>
+                    <sphereGeometry args={[1, 10, 8]} />
+                  </mesh>
                 ))}
                 <group position={[0, 0, 0.36]}>
                   <mesh ref={mouthOpen} material={m.mouth}>
