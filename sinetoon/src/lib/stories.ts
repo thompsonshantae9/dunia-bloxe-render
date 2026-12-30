@@ -42,6 +42,8 @@ export interface Scene {
   lines: Line[];
   /** override tampilan per adegan (karakter ke-4 dst. memakai posisi role lain) */
   looks?: Partial<Record<Role, Look>>;
+  /** detik mulai tiap baris di dalam adegan (sinkron audio film custom) */
+  lineAtSec?: number[];
 }
 
 export interface Story {
