@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-white/10 bg-white/[0.04] p-3;
+  }
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20 disabled:cursor-default disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply bg-amber-400 text-black hover:bg-amber-300;
+  }
+  .input {
+    @apply w-full rounded-lg border border-white/15 bg-[#161a2b] px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-400;
+  }
+  .label {
+    @apply block space-y-1 text-xs text-slate-400;
+  }
+  .card {
+    @apply cursor-pointer rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-left hover:bg-white/10;
+  }
+  .card-on {
+    @apply border-amber-400 bg-amber-400/10;
+  }
+}
+
+.film-frame {
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+  cursor: pointer;
+  user-select: none;
+  background: #000;
+  border-radius: 0.75rem;
+}
+.film-frame.landscape {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.film-frame.portrait {
+  height: min(78dvh, 720px);
+  aspect-ratio: 9 / 16;
+  max-width: 100%;
+}
+:fullscreen .film-frame.landscape {
+  width: min(100vw, calc(100dvh * 16 / 9));
+}
+:fullscreen .film-frame.portrait {
+  height: 100dvh;
+}
+.film-frame > div:first-child {
+  position: absolute !important;
+  inset: 0;
+}
+.film-frame .bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6%;
+  background: #000;
+  pointer-events: none;
+}
+.subtitle {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 7.5%;
+  text-align: center;
+  pointer-events: none;
+  animation: pop 0.2s ease-out;
+}
+.subtitle span {
+  display: inline-block;
+  border-radius: 99px;
+  background: #ffc53d;
+  color: #111;
+  font-weight: 800;
+  font-size: max(9px, 2.6cqmin);
+  padding: 0.1em 0.9em;
+}
+.subtitle p {
+  margin: 0.4cqmin 0 0;
+  color: #fff;
+  font-weight: 800;
+  font-size: max(12px, 4.4cqmin);
+  line-height: 1.25;
+  text-shadow: 0 0 3px #000, 0 2px 0 #000, 0 0 10px #000;
+}
+.title-card {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 14%;
+  text-align: center;
+  color: #ffe9a8;
+  font-weight: 900;
+  font-size: max(16px, 6cqmin);
+  text-shadow: 0 3px 0 #000, 0 0 18px #000;
+  pointer-events: none;
+  animation: pop 0.6s ease-out;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
