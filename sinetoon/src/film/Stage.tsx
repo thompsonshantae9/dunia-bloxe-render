@@ -30,7 +30,11 @@ export const lineAt = (story: Story, t: number) => {
   const i = Math.min(story.scenes.length - 1, Math.max(0, Math.floor(t / sl)));
   const lt = t - i * sl;
   let idx = -1;
-  if (story.sceneLen) {
+  if (story.scenes[i].lineAtSec) {
+    // detik mulai baris persis dari timing audio: wajah pembicara sinkron suara
+    const starts = story.scenes[i].lineAtSec!;
+    for (let k = 0; k < starts.length; k++) if (lt >= starts[k] - 0.15) idx = k;
+  } else if (story.sceneLen) {
     // slot baris sebanding panjang teks (sinkron slot audio film custom)
     const lines = story.scenes[i].lines;
     const w = lines.map((l) => l.text.length + 8);
@@ -156,6 +160,74 @@ function TamanDetail() {
   );
 }
 
+/** Detail lobi hotel: papan nama, panel dinding, meja resepsionis, karpet, troli koper. */
+function HotelDetail() {
+  const sign = useMemo(
+    () =>
+      canvasTex(1024, 160, (c) => {
+        c.fillStyle = "#14233f"; c.fillRect(0, 0, 1024, 160);
+        c.strokeStyle = "#e3b341"; c.lineWidth = 10; c.strokeRect(8, 8, 1008, 144);
+        c.fillStyle = "#fff6d8"; c.textAlign = "center"; c.textBaseline = "middle";
+        c.font = "800 72px sans-serif";
+        c.fillText("GRAND HOTEL PERMATA", 512, 84);
+      }),
+    [],
+  );
+  const carpet = useMemo(
+    () =>
+      canvasTex(512, 512, (c) => {
+        c.fillStyle = "#8c1c3a"; c.fillRect(0, 0, 512, 512);
+        c.strokeStyle = "#e3b341"; c.lineWidth = 6;
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+          c.save(); c.translate(64 + i * 128, 64 + j * 128); c.rotate(Math.PI / 4);
+          c.strokeRect(-34, -34, 68, 68); c.restore();
+        }
+        c.strokeStyle = "#6e142c"; c.lineWidth = 18; c.strokeRect(0, 0, 512, 512);
+      }, [2, 3]),
+    [],
+  );
+  const prims: Prim[] = [
+    b(0, 3.6, -4.38, 11.6, 7.4, 0.08, "#f4ead6"),
+    // panel dinding + lis emas
+    b(-3.4, 2.2, -4.24, 2.2, 3.2, 0.05, "#f6efdd"), b(3.4, 2.2, -4.24, 2.2, 3.2, 0.05, "#f6efdd"),
+    b(-3.4, 3.72, -4.2, 2.3, 0.09, 0.06, "#d9a62e"), b(3.4, 3.72, -4.2, 2.3, 0.09, 0.06, "#d9a62e"),
+    b(-3.4, 0.72, -4.2, 2.3, 0.09, 0.06, "#d9a62e"), b(3.4, 0.72, -4.2, 2.3, 0.09, 0.06, "#d9a62e"),
+    // jendela lengkung terang senja
+    b(-3.4, 2.35, -4.2, 1.5, 2.5, 0.04, "#f7c873", undefined, true), b(3.4, 2.35, -4.2, 1.5, 2.5, 0.04, "#f7c873", undefined, true),
+    b(-3.4, 2.35, -4.16, 0.07, 2.5, 0.03, "#8a6a2a"), b(3.4, 2.35, -4.16, 0.07, 2.5, 0.03, "#8a6a2a"),
+    b(-3.4, 2.35, -4.16, 1.5, 0.07, 0.03, "#8a6a2a"), b(3.4, 2.35, -4.16, 1.5, 0.07, 0.03, "#8a6a2a"),
+    // meja resepsionis kanan-belakang + lampu + bel
+    b(2.9, 0.55, -3.1, 2.6, 1.1, 0.7, "#5e3b22"), b(2.9, 1.14, -3.1, 2.8, 0.09, 0.85, "#e3b341"),
+    b(2.9, 0.55, -2.72, 2.2, 0.75, 0.04, "#7a4a2b"),
+    cy(2.15, 1.35, -3.15, 0.05, 0.35, "#3a3f4b"), cy(2.15, 1.58, -3.15, 0.2, 0.16, "#fff0c8", undefined, true),
+    cy(3.45, 1.22, -2.95, 0.11, 0.07, "#e3b341"),
+    // sofa + meja kecil kiri
+    b(-3.1, 0.42, -2.9, 2.0, 0.55, 0.8, "#27496d"), b(-3.1, 0.85, -3.22, 2.0, 0.65, 0.25, "#1f3a59"),
+    b(-4.02, 0.62, -2.9, 0.24, 0.75, 0.8, "#1f3a59"), b(-2.18, 0.62, -2.9, 0.24, 0.75, 0.8, "#1f3a59"),
+    b(-3.1, 0.55, -2.95, 0.55, 0.4, 0.12, "#e3b341"), b(-2.45, 0.55, -2.95, 0.5, 0.38, 0.12, "#8c1c3a"),
+    // tanaman pot
+    cy(-1.85, 0.28, -3.6, 0.3, 0.56, "#8c4a2a"), cy(1.85, 0.28, -3.6, 0.3, 0.56, "#8c4a2a"),
+  ];
+  const leaves: Prim[] = [];
+  for (const px of [-1.85, 1.85]) for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    leaves.push(b(px + Math.cos(a) * 0.22, 0.95 + (i % 3) * 0.16, -3.6 + Math.sin(a) * 0.22, 0.09, 0.62, 0.09, i % 2 ? "#3f7a3a" : "#57a04e", [Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5]));
+  }
+  return (
+    <>
+      <mesh position={[0, 3.35, -4.22]}>
+        <planeGeometry args={[4.4, 0.69]} />
+        <meshBasicMaterial map={sign} />
+      </mesh>
+      <mesh position={[0, 0.03, -0.6]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[4.6, 6.4]} />
+        <meshBasicMaterial map={carpet} />
+      </mesh>
+      <Prims list={[...prims, ...leaves]} />
+    </>
+  );
+}
+
 function Weather({ rain, stars }: { rain: boolean; stars: boolean }) {
   const ref = useRef<THREE.Group>(null!);
   const drops = useMemo(() => {
@@ -197,6 +269,7 @@ function dressing(story: Story, idx: number): Prim[] {
     const spots: [number, number, number][] = sc.interior ? [[-2.5, -1.5, 0.35], [2.6, -1.6, -0.35], [0.2, -2.8, 0]] : [[-2.7, -0.9, 0.35], [2.8, -0.8, -0.35], [0.8, -3, 0]];
     story.prof.objects.forEach((o, i) => {
       if (!PROPS[o] || (!sc.interior && !OUTDOOR.has(o))) return;
+      if (o === "chandelier" && place.id === "hotel") return; // lobi sudah punya chandelier sendiri
       const [x, z, ry] = spots[i % 3];
       out.push(...at(PROPS[o].make(), x, o === "chandelier" ? 3 : 0, z, ry, o === "pesawat" || o === "roket" ? 0.55 : 0.9));
     });
@@ -261,7 +334,7 @@ function Director({ story, clock, onScene, pullK = 1.25 }: { story: Story; clock
     // tepuk tangan / menunduk harus masuk frame: pakai two-shot kecuali yang
     // bertepuk sendiri yang sedang bicara (kamera third sudah menengahkan dia).
     const groupAct = Object.values(sc.acts).some((v) => v === "clap" || v === "bow");
-    const camKind = sc.cam === "dialog" ? (groupAct && line?.who !== "T" ? "two" : line?.who === "H" ? "hero" : line?.who === "P" ? "partner" : line?.who === "T" ? "third" : "two") : sc.cam;
+    const camKind = sc.cam === "dialog" ? (false && groupAct ? "dracinWide" : line?.who === "H" ? "dracinH" : line?.who === "P" ? "dracinP" : line?.who === "T" ? "dracinT" : "dracinWide") : sc.cam;
     const k = camera(camKind, u, hx);
     const aspect = size.width / size.height;
     const pull = aspect < 1 ? 1 + (1 - aspect) * pullK : 1;
@@ -297,6 +370,9 @@ function World({ story, clock, look, pullK }: { story: Story; clock: Clock; look
       const talking = line?.who === role;
       const ctx = { u: lt / sceneLenOf(story), lt, talking, handProp: story.prof.hand, sellProp: sellProp(key), giveProp: giveProp(key) };
       const s: CharState = act(scn.acts[role], role, ctx);
+      // kamera dialog dracin: close-up pembicara bersih, tokoh lain tidak
+      // kepotong separuh / lengan melayang di tepi frame
+      if (scn.cam === "dialog" && line && line.who !== "N" && line.who !== role) s.hidden = true;
       // saling memandang
       const speaker = line && line.who !== "N" && line.who !== role ? (line.who as Role) : role === "H" ? "P" : "H";
       if (!s.walk && !s.lie && scn.acts[speaker] !== "hidden") {
@@ -330,6 +406,7 @@ function World({ story, clock, look, pullK }: { story: Story; clock: Clock; look
       <Lights time={timeIdx} horror={horror} interior={sc.interior} />
       <Prims list={set} />
       {!sc.interior && PLACES[sc.place].id === "taman" && <TamanDetail />}
+      {sc.interior && PLACES[sc.place].id === "hotel" && <HotelDetail />}
       <Prims list={extra} />
       {!sc.interior && <Sign text={PLACES[sc.place].sign} />}
       {!sc.interior && <Weather rain={!!TIMES[timeIdx].rain} stars={!!TIMES[timeIdx].night} />}
