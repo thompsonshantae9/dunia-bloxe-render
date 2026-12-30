@@ -334,7 +334,7 @@ function Director({ story, clock, onScene, pullK = 1.25 }: { story: Story; clock
     // tepuk tangan / menunduk harus masuk frame: pakai two-shot kecuali yang
     // bertepuk sendiri yang sedang bicara (kamera third sudah menengahkan dia).
     const groupAct = Object.values(sc.acts).some((v) => v === "clap" || v === "bow");
-    const camKind = sc.cam === "dialog" ? (false && groupAct ? "dracinWide" : line?.who === "H" ? "dracinH" : line?.who === "P" ? "dracinP" : line?.who === "T" ? "dracinT" : "dracinWide") : sc.cam;
+    const camKind = sc.cam === "dialog" ? (false && groupAct ? "dracinWide" : line?.who === "H" ? "dracinH" : line?.who === "P" ? "dracinP" : line?.who === "T" ? "dracinT" : "dracinWide") : sc.cam === "dialogClose" ? (line?.who === "H" ? "dracinCloseH" : line?.who === "P" ? "dracinCloseP" : line?.who === "T" ? "dracinCloseT" : "dracinWide") : sc.cam;
     const k = camera(camKind, u, hx);
     const aspect = size.width / size.height;
     const pull = aspect < 1 ? 1 + (1 - aspect) * pullK : 1;
@@ -372,7 +372,7 @@ function World({ story, clock, look, pullK }: { story: Story; clock: Clock; look
       const s: CharState = act(scn.acts[role], role, ctx);
       // kamera dialog dracin: close-up pembicara bersih, tokoh lain tidak
       // kepotong separuh / lengan melayang di tepi frame
-      if (scn.cam === "dialog" && line && line.who !== "N" && line.who !== role) s.hidden = true;
+      if ((scn.cam === "dialog" || scn.cam === "dialogClose") && line && line.who !== "N" && line.who !== role) s.hidden = true;
       // saling memandang
       const speaker = line && line.who !== "N" && line.who !== role ? (line.who as Role) : role === "H" ? "P" : "H";
       if (!s.walk && !s.lie && scn.acts[speaker] !== "hidden") {
@@ -385,7 +385,7 @@ function World({ story, clock, look, pullK }: { story: Story; clock: Clock; look
     [story, clock],
   );
   const frames = useMemo(() => ({ H: frameFor("H"), P: frameFor("P"), T: frameFor("T") }), [frameFor]);
-  const held = useMemo(() => Array.from(new Set([story.prof.hand, "phone", "piala", "kapur", "buku", "bunga", "uangLembar", "mangkuk", "esCone", "borgol", "kotakCincin", "foto", "amplop", "amplopEmas", "surat", "kunciBesar", "map", "nametag", "tasNenek", "kartuEmas"])), [story]);
+  const held = useMemo(() => Array.from(new Set([story.prof.hand, "phone", "piala", "kapur", "buku", "bunga", "uangLembar", "mangkuk", "esCone", "borgol", "kotakCincin", "foto", "amplop", "amplopEmas", "surat", "kunciBesar", "map", "nametag", "tasNenek", "kartuEmas", "hpBapak", "hpIbu"])), [story]);
 
   useFrame(() => {
     const { scene, lt } = lineAt(story, clock.time);
