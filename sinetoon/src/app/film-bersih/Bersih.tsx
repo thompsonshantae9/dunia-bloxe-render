@@ -6,6 +6,7 @@
 // 8 adegan x 2 baris (narator+istri+adik+suami), kafe interior, grade lembut.
 import { useMemo, useRef } from "react";
 import Stage, { type Clock } from "@/film/Stage";
+import { TransportTest } from "@/film/Vehicles";
 import { PLACE_INDEX } from "@/lib/places";
 import { makeStory, type Line, type Role, type Scene, type Story } from "@/lib/stories";
 import { profByName } from "@/lib/professions";
@@ -252,8 +253,10 @@ function angkotStory(): Story {
       sc("akDepanT", { H: "akDudukKaget", P: "akBerdiriMenunduk", T: "akBerdiriTantang" }, [BAPAK("Serius? Buktikan sekarang!")]),
       // samping hanya sebentar untuk variasi, meluncur pelan ke depan
       sc("akSamping", { H: "akDudukKaget", P: "akDudukKaget", T: "akDudukSenyum" }, [N("Semua penumpang menahan napas!")], penumpang),
-      sc("akBerduaLamar", { H: "akDudukKaget", P: "akLamar", T: "hidden" }, [RIAN("Saya mau melamar Sari.")]),
-      sc("akCloseH", { H: "akDudukKaget", P: "akLamar", T: "hidden" }, [SARI("Rian, kamu serius?")]),
+      // lamar romantis: Rian berlutut MENGHADAP Sari, Sari berdiri menghadap
+      // Rian, zoom bergantian pelamar -> dilamar, lembut merona, tanpa loncat
+      sc("akLamarP", { H: "akDilamarKaget", P: "akLamar", T: "hidden" }, [RIAN("Saya mau melamar Sari.")]),
+      sc("akLamarH", { H: "akDilamarLembut", P: "akLamar", T: "hidden" }, [SARI("Rian, kamu serius?")]),
       sc("akDepanT", { H: "akDudukLembut", P: "akDudukLembut", T: "akBerdiriTertawa" }, [BAPAK("Akhirnya berani juga kamu!")]),
       sc("akBertiga", { H: "akDudukClap", P: "akDudukClap", T: "akBerdiriRestu" }, [BAPAK("Restu Bapak untuk kalian.")]),
       // turun angkot berurutan rapi, tracking depan ke samping
@@ -263,6 +266,7 @@ function angkotStory(): Story {
 }
 
 export default function Bersih({ storyId, t, style, time, grade, pull = 0.45, custom }: { storyId: number; t: number; style: number | null; time: number | null; grade: boolean; pull?: number; custom?: string }) {
+  if (custom === "transportasi") return <TransportTest t={t} />;
   const story = useMemo(() => (custom === "selingkuh" ? selingkuhStory() : custom === "putus" ? putusStory() : custom === "dipecat" ? dipecatStory() : custom === "hotel" ? hotelStory() : custom === "ekspresi" ? ekspresiStory() : custom === "angkot" ? angkotStory() : makeStory(storyId)), [storyId, custom]);
   const clock = useRef<Clock>({ time: t, playing: false, seeked: true }).current;
   clock.time = t;
