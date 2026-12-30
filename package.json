@@ -1,0 +1,1 @@
+{"dependencies":{"playwright":"^1.49.0","three":"^0.188.0"},"name":"dunia-bloxe-render","private":true,"scripts":{"render":"node src/render.mjs"},"type":"module"}
