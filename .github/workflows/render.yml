@@ -1,0 +1,80 @@
+name: Render DUNIA BLOXE
+
+on:
+  workflow_dispatch:
+    inputs:
+      total_frames:
+        description: Total frames to render
+        required: true
+        default: "150"
+      fps:
+        description: Output frames per second
+        required: true
+        default: "30"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render shard ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        shard: [0, 1, 2, 3, 4]
+    env:
+      SHARD: ${{ matrix.shard }}
+      SHARDS: "5"
+      TOTAL_FRAMES: ${{ inputs.total_frames }}
+      WIDTH: "540"
+      HEIGHT: "960"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Three.js and Playwright
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Render frames on this runner
+        run: node src/render.mjs
+      - name: Upload frame shard
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-shard-${{ matrix.shard }}
+          path: out/shard-${{ matrix.shard }}/*.png
+          if-no-files-found: error
+          retention-days: 7
+
+  merge:
+    name: Merge five shards
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download all frame shards
+        uses: actions/download-artifact@v4
+        with:
+          pattern: frames-shard-*
+          path: frames
+          merge-multiple: true
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Encode MP4
+        run: |
+          ls frames | head
+          ffmpeg -y -framerate "${{ inputs.fps }}" -i frames/frame-%06d.png \
+            -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium \
+            -movflags +faststart dunia-bloxe-render.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,r_frame_rate,nb_frames -of default=noprint_wrappers=1 dunia-bloxe-render.mp4
+      - name: Upload merged video
+        uses: actions/upload-artifact@v4
+        with:
+          name: dunia-bloxe-render-mp4
+          path: dunia-bloxe-render.mp4
+          if-no-files-found: error
+          retention-days: 7
