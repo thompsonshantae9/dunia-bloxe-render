@@ -1,0 +1,433 @@
+import type { CamKey, CharState, Mood, V3 } from "@/film-asli/store";
+import type { Role } from "@/lib/stories";
+
+export const MARKS: Record<Role, { p: V3; ry: number }> = {
+  H: { p: [-0.95, 0, 0.6], ry: 0.3 },
+  P: { p: [1.0, 0, 0.45], ry: -0.3 },
+  T: { p: [0.15, 0, -0.95], ry: 0 },
+};
+
+const clamp = (x: number) => Math.min(1, Math.max(0, x));
+const ease = (x: number) => x * x * (3 - 2 * x);
+const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
+
+export interface ActCtx {
+  /** progres adegan 0..1 */
+  u: number;
+  /** detik lokal adegan 0..11 */
+  lt: number;
+  talking: boolean;
+  handProp: string;
+  sellProp: string;
+  giveProp: string;
+}
+
+export function act(verb: string, role: Role, c: ActCtx): CharState {
+  const mark = MARKS[role];
+  const side = role === "P" ? 1 : -1;
+  const [x, , z] = mark.p;
+  const { u, lt, talking } = c;
+  const wav = Math.sin(lt * 7 + side);
+  const slow = Math.sin(lt * 2.4 + side);
+  const s: CharState = { p: [x, 0, z], ry: mark.ry, mood: "neutral" };
+  const set = (mood: Mood, armL?: V3, armR?: V3) => {
+    s.mood = mood;
+    if (armL) s.armL = armL;
+    if (armR) s.armR = armR;
+  };
+  /** masuk dari sisi layar ke posisi */
+  const enter = (dur: number, speed = 1) => {
+    const q = clamp(lt / dur);
+    s.p = [lerp(x + side * 4, x, q), 0, z];
+    if (q < 1) {
+      s.ry = -side * (Math.PI / 2);
+      s.walk = speed;
+    }
+  };
+
+  switch (verb) {
+    case "hidden":
+      s.hidden = true;
+      break;
+    case "walk":
+      enter(4);
+      break;
+    case "push": {
+      const q = clamp(lt / 9);
+      s.p = [lerp(-3.4, 0.4, q), 0, 0.7];
+      s.ry = Math.PI / 2;
+      s.walk = q < 1 ? 0.7 : 0;
+      set("smile", [1.15, 0.05, 0.2], [1.15, 0.05, 0.2]);
+      break;
+    }
+    case "run": {
+      const lead = role === "P" ? 1.7 : role === "H" ? -0.2 : -1.7;
+      s.p = [lerp(-4.5, 2.6, clamp(lt / 10)) + lead, 0, role === "T" ? -0.3 : 0.6];
+      s.ry = Math.PI / 2;
+      s.walk = 1.6;
+      s.lean = 0.22;
+      set(role === "P" ? "worry" : "angry");
+      break;
+    }
+    case "talk":
+      enter(1.6);
+      if (talking) set("smile", [0.2, 0.25, 0.4], [0.7 + wav * 0.25, 0.2, 1.1 + wav * 0.3]);
+      break;
+    case "point":
+      set("angry", [0.1, 0.3, 0.3], [1.5 + wav * 0.05, 0.05, 0.05]);
+      s.lean = 0.1;
+      break;
+    case "angry":
+      set("angry", [0.2, 0.75, 1.9], [0.2, 0.75, 1.9]);
+      if (talking) s.armR = [1 + wav * 0.5, 0.3, 1.2];
+      s.lean = 0.12;
+      break;
+    case "shock":
+      set(lt < 6 ? "shock" : "worry", [0.9, 0.55, 1.7], [0.9, 0.55, 1.7]);
+      s.p = [x + side * ease(clamp(lt / 0.5)) * 0.25, Math.max(0, Math.sin(clamp(lt / 0.5) * Math.PI) * 0.18), z];
+      s.lean = -0.1;
+      break;
+    case "handsup":
+      set("worry", [2.75, 0.45, 0.35], [2.75, 0.45, 0.35]);
+      break;
+    case "sad":
+      set("sad", [0.15, 0.05, 0.15], [0.15, 0.05, 0.15]);
+      s.headTilt = 0.12;
+      s.lean = 0.16;
+      break;
+    case "cry":
+      set("sad", [1.5, -0.25, 2.1], [1.5, -0.25, 2.1]);
+      s.bounce = 0.25;
+      s.lean = 0.15;
+      break;
+    case "sitcry":
+      set("sad", [1.35, -0.2, 2.05], [1.35, -0.2, 2.05]);
+      s.sit = 1;
+      s.p = [x, -0.32, z];
+      s.lean = 0.24;
+      s.bounce = 0.12;
+      break;
+    case "sit":
+      set(talking ? "smile" : "neutral", [0.55, 0.12, 0.8], talking ? [0.9 + wav * 0.2, 0.15, 1.2] : [0.55, 0.12, 0.8]);
+      s.sit = 1;
+      break;
+    case "think":
+      set("worry", [0.3, -0.15, 1.6], [0.75, -0.3, 2.25]);
+      s.headTilt = 0.18;
+      break;
+    case "cheer":
+      set("grin", [2.6 + wav * 0.2, 0.6, 0.3], [2.6 - wav * 0.2, 0.6, 0.3]);
+      s.bounce = 1;
+      break;
+    case "laugh":
+      set("grin", [0.5, 0.4, 1.8], [1.2, 0.1, 0.4]);
+      s.bounce = 0.4;
+      s.lean = -0.06 + wav * 0.05;
+      break;
+    case "smug":
+      set("smug", [0.75, -0.45, 2.0], [0.7, -0.45, 1.9]);
+      s.lean = -0.07;
+      break;
+    case "shy":
+      set("smile", [0.3, -0.1, 0.6], [1.6, 0.1, 2.2]);
+      s.headTilt = slow * 0.14;
+      break;
+    case "wave":
+      set("smile", [0.1, 0.15, 0.2], [0.3, 2.5 + wav * 0.3, 0.35]);
+      break;
+    case "salute":
+      set("smile", [0, 0.1, 0.1], [1.25, 0.65, 2.15]);
+      break;
+    case "bow":
+      set("sad", [0.2, 0.05, 0.2], [0.2, 0.05, 0.2]);
+      s.lean = 0.48 + 0.14 * Math.sin(lt * 2.2); s.headTilt = 0.1;
+      break;
+    case "kneel":
+      set("sad", [1.2, 0, 0.6], [1.2, 0, 0.6]);
+      s.p = [x, -0.22, z];
+      s.sit = 0.55;
+      s.lean = 0.12;
+      break;
+    case "shake":
+      set("smile", [0.1, 0.1, 0.2], [1.05 + wav * 0.18, -0.25, 0.45]);
+      s.p = [x * 0.62, 0, z];
+      s.ry = -side * 1.15;
+      break;
+    case "give": {
+      const q = ease(clamp(lt / 2));
+      set("smile", [0.1, 0.1, 0.2], [1.2 * q, -0.05, 0.35]);
+      s.p = [lerp(x, x * 0.65, q), 0, z];
+      s.ry = -side * 1.0;
+      s.propR = c.giveProp;
+      break;
+    }
+    case "work":
+      set(talking ? "smile" : "neutral", [0.9 + wav * 0.15, -0.1, 0.9], [1.0 + Math.sin(lt * 9) * 0.45, -0.1, 0.9]);
+      s.lean = 0.2;
+      s.propR = c.handProp;
+      break;
+    case "sell":
+      set("grin", [0.3, 0.3, 0.6], [1.15 + slow * 0.12, 0.1, 0.55]);
+      s.propR = c.sellProp;
+      break;
+    case "eat":
+      set("grin", [0.9, -0.2, 1.3], [1.0 + Math.max(0, wav) * 0.4, -0.2, 1.6]);
+      s.propL = "mangkuk";
+      break;
+    case "teach":
+      s.p = [x * 1.25, 0, -1.6];
+      s.ry = -side * 0.25;
+      set("smile", [0.3, 0.3, 0.7], [1.6 + slow * 0.35, 0.55, 0.15]);
+      s.propR = "kapur";
+      break;
+    case "write":
+      s.sit = 1;
+      set("neutral", [0.95, -0.1, 0.9], [1.05 + Math.sin(lt * 12) * 0.07, -0.15, 1.0]);
+      s.propL = "buku";
+      s.lean = 0.2;
+      break;
+    case "phone":
+      set("smile", [0.1, 0.1, 0.2], [0.95, -0.2, 1.75]);
+      s.propR = "phone";
+      s.headTilt = 0.1;
+      break;
+    case "trophy":
+      set("grin", [2.3, 0.2, 0.5], [2.75 + slow * 0.1, 0.15, 0.3]);
+      s.propR = "piala";
+      s.bounce = 0.5;
+      break;
+    case "dance":
+      set("grin", [1.3 + Math.sin(lt * 6), 1.2, 1.0], [1.3 - Math.sin(lt * 6), 1.2, 1.0]);
+      s.ry = mark.ry + Math.sin(lt * 3) * 0.7;
+      s.bounce = 0.8;
+      break;
+    case "sneak":
+      s.p = [x + side * 2.4 * (1 - clamp(lt / 7)), -0.1, z];
+      if (lt < 7) {
+        s.walk = 0.45;
+        s.ry = -side * 1.3;
+      }
+      s.lean = 0.38;
+      set("worry", [0.8, 0.3, 1.4], [0.8, 0.3, 1.4]);
+      break;
+    case "fight": {
+      const punch = Math.max(0, Math.sin(lt * 6 + (role === "P" ? Math.PI : 0)));
+      s.p = [side * (0.95 - punch * 0.3) + Math.sin(lt * 1.2) * 0.4, 0, z];
+      s.ry = -side * 1.4;
+      s.bounce = 0.35;
+      s.lean = 0.1 + punch * 0.12;
+      set("angry", [0.9, 0.2, 1.9], [0.9 + punch * 0.75, 0.05, 1.9 - punch * 1.8]);
+      break;
+    }
+    case "arrest":
+      enter(2.2, 1.4);
+      if (lt > 2.2) set("angry", [0.2, 0.3, 0.4], [1.45, -0.1, 0.2]);
+      s.propR = "borgol";
+      break;
+    case "arrested":
+      set("sad", [-0.55, -0.15, 0.55], [-0.55, -0.15, 0.55]);
+      s.headTilt = 0.15;
+      s.lean = 0.2;
+      break;
+    case "lie":
+      s.p = [1.15, 0.55, 0.55];
+      s.ry = 0;
+      s.lie = 1;
+      set(talking ? "smile" : "tired", [0.15, 0.2, 0.2], [0.15, 0.2, 0.2]);
+      break;
+    case "ghost":
+      s.p = [lerp(x + 2.5, x - 0.2, clamp(u * 1.4)), 0.35 + Math.sin(lt * 2) * 0.14, z - 0.4];
+      s.ry = -0.6;
+      set("scream", [1.55 + slow * 0.15, 0.15, 0.1], [1.55 - slow * 0.15, 0.15, 0.1]);
+      if (!talking) s.mood = "neutral";
+      break;
+    case "clap": {
+      const o = Math.abs(Math.sin(lt * 6)) * 0.34;
+      set("grin", [1.0, -0.42 - o, 0.85], [1.0, -0.42 - o, 0.85]);
+      s.bounce = 0.35;
+      break;
+    }
+    case "hug":
+      set("grin", [1.25, -0.55, 0.85], [1.25, 0.55, 0.85]);
+      s.p = [x * 0.5, 0, z + 0.15];
+      s.ry = -side * 0.6;
+      s.lean = 0.14;
+      s.bounce = 0.2;
+      break;
+    case "lamar":
+      set("smile", [0.55, -0.1, 0.7], [1.25, -0.05, 0.45]);
+      s.p = [x, -0.24, z];
+      s.sit = 0.55;
+      s.lean = 0.1;
+      s.propR = "kotakCincin";
+      break;
+    case "pegangKotak":
+      set(talking ? "smile" : "neutral", [0.2, 0.15, 0.3], [1.15, -0.05, 0.5]);
+      s.propR = "kotakCincin";
+      break;
+    case "pegangFoto":
+      set("angry", [1.5, 0.05, 0.05], [1.15, -0.1, 0.55]);
+      s.lean = 0.1;
+      s.propR = "foto";
+      break;
+    case "pegangMap":
+      set("smile", [0.85, -0.35, 1.15], [0.85, 0.35, 1.15]);
+      s.propR = "map";
+      break;
+    case "pegangTas":
+      set(talking ? "smile" : "worry", [0.55, -0.25, 0.8], [0.95, -0.1, 0.55]);
+      s.headTilt = 0.08;
+      s.propR = "tasNenek";
+      break;
+    case "angkatKartu":
+      set(talking ? "smile" : "neutral", [0.3, 0.2, 0.4], [1.35, -0.05, 0.45]);
+      s.lean = 0.06;
+      s.propR = "kartuEmas";
+      break;
+    case "waveKartu":
+      set("grin", [0.5, 0.4, 1.7], [1.3, -0.05, 0.45]);
+      s.bounce = 0.3;
+      s.propR = "kartuEmas";
+      break;
+    case "pointAmplop":
+      set("angry", [0.1, 0.3, 0.3], [1.45 + wav * 0.05, 0.05, 0.1]);
+      s.lean = 0.1;
+      s.propR = "amplop";
+      break;
+    case "pegangAmplop":
+      set(talking ? "smile" : "neutral", [0.55, -0.2, 0.75], [1.05, -0.1, 0.55]);
+      s.propR = "amplop";
+      break;
+    case "pegangAmplopEmas":
+      set("shock", [0.7, -0.3, 0.9], [1.2, -0.1, 0.5]);
+      s.propR = "amplopEmas";
+      break;
+    case "sodorAmplop": {
+      const q = ease(clamp(lt / 2.2));
+      set("neutral", [0.1, 0.1, 0.2], [0.55 + 0.85 * q, -0.05, 0.35]);
+      s.p = [lerp(x, x * 0.6, q), 0, z];
+      s.ry = -side * 0.9;
+      s.propR = "amplop";
+      break;
+    }
+    case "terimaAmplop": {
+      const q = ease(clamp(lt / 2.2));
+      set("worry", [0.55 + 0.5 * q, -0.3, 0.8], [0.55 + 0.6 * q, 0.15, 0.65]);
+      s.p = [lerp(x, x * 0.68, q), 0, z];
+      s.ry = -side * 0.85;
+      s.propR = "amplop";
+      s.bounce = 0.12;
+      break;
+    }
+    case "amplopSedih":
+      set("sad", [0.5, -0.15, 0.7], [0.95, -0.05, 0.55]);
+      s.headTilt = 0.16;
+      s.lean = 0.2;
+      s.propR = "amplop";
+      break;
+    case "hugAmplop":
+      set("smile", [1.25, -0.55, 0.85], [1.3, 0.4, 0.8]);
+      s.p = [x * 0.52, 0, z + 0.15];
+      s.ry = -side * 0.6;
+      s.lean = 0.14;
+      s.propR = "amplop";
+      break;
+    case "hugSedih":
+      set("sad", [1.25, -0.55, 0.85], [1.25, 0.55, 0.85]);
+      s.p = [x * 0.5, 0, z + 0.15];
+      s.ry = -side * 0.6;
+      s.lean = 0.16;
+      s.headTilt = 0.12;
+      break;
+    case "whisper":
+      set("smile", [0.3, -0.1, 0.6], [0.95, -0.35, 2.05]);
+      s.p = [x * 0.55, 0, z + 0.35];
+      s.ry = -side * 0.95;
+      s.lean = 0.22;
+      s.headTilt = 0.12;
+      break;
+    case "laughAmplop":
+      set("grin", [0.5, 0.4, 1.8], [1.15, -0.05, 0.45]);
+      s.bounce = 0.4;
+      s.lean = -0.06 + wav * 0.05;
+      s.propR = "amplop";
+      break;
+    case "bukaSurat":
+      set("shock", [0.85, -0.35, 1.0], [1.2, -0.1, 0.5]);
+      s.propR = "surat";
+      s.bounce = 0.15;
+      break;
+    case "pegangSurat":
+      set("grin", [0.95, -0.45, 0.95], [1.25, -0.05, 0.45]);
+      s.propR = "surat";
+      s.bounce = 0.3;
+      break;
+    case "pasangTag": {
+      const q = ease(clamp(lt / 2.4));
+      set("smile", [0.2, 0.15, 0.35], [0.7 + 0.7 * q, -0.35, 0.15]);
+      s.p = [lerp(x, x * 0.58, q), 0, z + 0.1];
+      s.ry = -side * 0.9;
+      s.lean = 0.12;
+      s.propR = "nametag";
+      break;
+    }
+    case "terimaTag":
+      set("grin", [0.25, 0.2, 0.35], [0.25, -0.2, 0.35]);
+      s.lean = -0.05;
+      s.bounce = 0.2;
+      break;
+    case "sodorKunci": {
+      const q = ease(clamp(lt / 2.2));
+      set("smile", [0.15, 0.1, 0.25], [0.6 + 0.8 * q, -0.05, 0.4]);
+      s.p = [lerp(x, x * 0.62, q), 0, z];
+      s.ry = -side * 0.9;
+      s.propR = "kunciBesar";
+      break;
+    }
+    case "waveKunci":
+      set("grin", [0.1, 0.15, 0.2], [0.35, 2.5 + wav * 0.3, 0.35]);
+      s.propR = "kunciBesar";
+      s.bounce = 0.3;
+      break;
+    default:
+      if (talking) set("smile", [0.2, 0.2, 0.4], [0.75 + wav * 0.25, 0.2, 1.1]);
+  }
+  return s;
+}
+
+const K = (u: number, pos: V3, look: V3, fov = 40): CamKey => ({ u, pos, look, fov });
+
+export function camera(kind: string, u: number, hx: number): { pos: V3; look: V3; fov: number } {
+  const e = ease(clamp(u));
+  const mix = (a: CamKey, b: CamKey) => ({
+    pos: a.pos.map((v, i) => lerp(v, b.pos[i], e)) as V3,
+    look: a.look.map((v, i) => lerp(v, b.look[i], e)) as V3,
+    fov: lerp(a.fov!, b.fov!, e),
+  });
+  switch (kind) {
+    case "establish":
+      return mix(K(0, [-5, 4.6, 13], [0, 2.2, -4], 46), K(1, [0.8, 1.9, 7.2], [0, 1.2, -1.5], 42));
+    case "two":
+      return mix(K(0, [0.3, 1.72, 5.5], [0, 1.34, 0], 38), K(1, [-0.2, 1.68, 5.1], [0, 1.36, 0], 38));
+    case "hero":
+      return mix(K(0, [0.5, 1.6, 4.2], [-0.8, 1.15, 0.4], 36), K(1, [0, 1.5, 3.4], [-0.9, 1.2, 0.5], 34));
+    case "partner":
+      return mix(K(0, [-0.6, 1.6, 4.3], [0.8, 1.15, 0.3], 36), K(1, [0, 1.55, 3.5], [0.9, 1.2, 0.4], 34));
+    case "third":
+      return mix(K(0, [0.7, 1.65, 4.4], [0.15, 1.15, -0.9], 36), K(1, [0.1, 1.55, 3.6], [0.15, 1.2, -0.9], 34));
+    case "low":
+      return mix(K(0, [1.3, 0.45, 4.6], [0, 1.25, 0], 46), K(1, [-0.5, 0.65, 4.0], [0, 1.3, 0], 42));
+    case "orbit": {
+      const a = lerp(-0.62, 0.62, e);
+      return { pos: [Math.sin(a) * 5.4, 2.1, Math.cos(a) * 5.4], look: [0, 1, -0.1], fov: 40 };
+    }
+    case "track":
+      return mix(K(0, [-3, 1.5, 5.3], [-0.9, 1.1, 0]), K(1, [2.2, 1.7, 5.0], [0.4, 1.1, 0]));
+    case "chase":
+      return { pos: [hx + 2.6 - u, 1.2, 5.4], look: [hx + 0.6, 1.05, 0], fov: 44 };
+    case "crane":
+      return mix(K(0, [0, 1.5, 5], [0, 1.1, 0]), K(1, [1.5, 6.2, 11.5], [0, 1, -2], 46));
+    default:
+      return mix(K(0, [1.8, 2.3, 7.4], [0, 1.1, -0.6], 42), K(1, [-0.8, 1.9, 6.2], [0, 1.1, -0.4], 40));
+  }
+}
