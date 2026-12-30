@@ -1,0 +1,50 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#bfe7f5}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head>
+<body><script type="module">
+import * as THREE from 'three';
+const W=540,H=960;
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(W,H); renderer.setPixelRatio(1); document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xbfe7f5);
+const camera=new THREE.PerspectiveCamera(42,W/H,0.1,100); camera.position.set(0,2.2,9); camera.lookAt(0,1.4,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0x7a9a6a,2.4));
+const sun=new THREE.DirectionalLight(0xffffff,2.2); sun.position.set(4,8,6); scene.add(sun);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.75});
+const ground=new THREE.Mesh(new THREE.CircleGeometry(7,48),mat(0x79b86a)); ground.rotation.x=-Math.PI/2; scene.add(ground);
+for(let i=0;i<9;i++){const x=-5+i*1.25;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,1,8),mat(0x7a4a2b));trunk.position.set(x,.5,-2.8-(i%2));scene.add(trunk);const leaf=new THREE.Mesh(new THREE.SphereGeometry(.62,20,14),mat(i%2?0x3f9e57:0x57b86b));leaf.position.set(x,1.55,-2.8-(i%2));scene.add(leaf);}
+function character(skin,hair,shirt,x){
+ const g=new THREE.Group(); g.position.x=x;
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.72,8,18),mat(shirt)); body.position.y=1.05; g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.62,28,20),mat(skin)); head.position.y=2.25; head.scale.y=1.05; g.add(head);
+ const hairMesh=new THREE.Mesh(new THREE.SphereGeometry(.65,28,16,0,Math.PI*2,0,Math.PI*.52),mat(hair)); hairMesh.position.y=2.38; g.add(hairMesh);
+ for(const sx of [-.22,.22]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,12,8),mat(0x20242a));eye.position.set(sx,2.28,.59);g.add(eye);}
+ const mouth=new THREE.Mesh(new THREE.TorusGeometry(.13,.025,8,20,Math.PI),mat(0x7a3328));mouth.position.set(0,2.08,.6);mouth.rotation.z=Math.PI;g.add(mouth);
+ const arms=[];
+ for(const sx of [-1,1]){const pivot=new THREE.Group();pivot.position.set(sx*.5,1.48,0);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,6,12),mat(shirt));arm.position.y=-.38;pivot.add(arm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.16,14,10),mat(skin));hand.position.y=-.82;pivot.add(hand);pivot.rotation.z=sx*.35;g.add(pivot);arms.push(pivot);}
+ for(const sx of [-.24,.24]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.42,6,12),mat(0x33415c));leg.position.set(sx,.38,0);g.add(leg);const shoe=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),mat(0xffffff));shoe.scale.set(1,.55,1.35);shoe.position.set(sx,.1,.1);g.add(shoe);}
+ scene.add(g); return {g,arms,head};
+}
+const cast=[character(0xf2c49b,0x2b211d,0x2f80ed,-1.55),character(0x9c6644,0x111111,0xf2994a,0),character(0xffdbac,0x6b3fa0,0xeb5757,1.55)];
+const pot=new THREE.Group(); pot.position.set(0,.55,1.15);
+const potBody=new THREE.Mesh(new THREE.CylinderGeometry(.62,.5,.72,28),mat(0xb8c4cc));pot.add(potBody);
+const soup=new THREE.Mesh(new THREE.CircleGeometry(.56,28),mat(0xf2b544));soup.rotation.x=-Math.PI/2;soup.position.y=.37;pot.add(soup);
+for(const sx of [-1,1]){const handle=new THREE.Mesh(new THREE.TorusGeometry(.2,.045,8,20),mat(0x697780));handle.position.x=sx*.68;pot.add(handle);}
+scene.add(pot);
+window.renderAt=(frame,total)=>{
+ const t=frame/30;
+ cast.forEach((c,i)=>{
+   c.g.position.y=Math.abs(Math.sin(t*3+i))*0.12;
+   c.g.rotation.y=Math.sin(t*1.4+i)*0.18;
+   const clap=Math.sin(t*7+i*1.7);
+   c.arms[0].rotation.z=0.85+clap*.45; c.arms[1].rotation.z=-0.85-clap*.45;
+   c.arms[0].rotation.x=-.65; c.arms[1].rotation.x=-.65;
+   c.head.rotation.z=Math.sin(t*2.2+i)*.08;
+ });
+ pot.rotation.y=t*.8; pot.position.y=.55+Math.sin(t*4)*.05;
+ camera.position.x=Math.sin(t*.7)*.55; camera.lookAt(0,1.45,0);
+ renderer.render(scene,camera);
+};
+window.renderAt(0,150);
+window.__ready=true;
+</script></body></html>
