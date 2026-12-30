@@ -36,7 +36,7 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
 
-  const url = `http://localhost:3123/film-bersih?custom=${encodeURIComponent(custom)}&t=2&pull=0.25`;
+  const url = `http://localhost:3123/film-bersih?custom=${encodeURIComponent(custom)}&t=2&pull=0.42`;
   await page.goto(url, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction(() => typeof window.__setT === 'function', { timeout: 120000 });
   await page.waitForTimeout(2500);
