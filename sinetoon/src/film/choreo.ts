@@ -289,6 +289,13 @@ export function act(verb: string, role: Role, c: ActCtx): CharState {
       s.bounce = 0.3;
       s.propR = "kartuEmas";
       break;
+    case "waveKartuTengah":
+      set("grin", [0.5, 0.4, 1.7], [1.25, -0.05, 0.45]);
+      s.p = [0, 0, 0.55];
+      s.ry = 0;
+      s.bounce = 0.3;
+      s.propR = "kartuEmas";
+      break;
     case "pointAmplop":
       set("angry", [0.1, 0.3, 0.3], [1.45 + wav * 0.05, 0.05, 0.1]);
       s.lean = 0.1;
@@ -415,6 +422,20 @@ export function camera(kind: string, u: number, hx: number): { pos: V3; look: V3
       return mix(K(0, [-0.6, 1.6, 4.3], [0.8, 1.15, 0.3], 36), K(1, [0, 1.55, 3.5], [0.9, 1.2, 0.4], 34));
     case "third":
       return mix(K(0, [0.7, 1.65, 4.4], [0.15, 1.15, -0.9], 36), K(1, [0.1, 1.55, 3.6], [0.15, 1.2, -0.9], 34));
+    case "dracinWide":
+      return mix(K(0, [0.8, 1.95, 8.6], [0, 1.28, -0.2], 40), K(1, [-0.45, 1.82, 7.7], [0, 1.3, -0.1], 39));
+    case "dracinH":
+      return mix(K(0, [-0.15, 1.72, 5.6], [-0.9, 1.22, 0.45], 38), K(1, [-0.55, 1.64, 4.7], [-0.92, 1.24, 0.5], 37));
+    case "dracinP":
+      return mix(K(0, [0.25, 1.72, 5.6], [0.95, 1.22, 0.35], 38), K(1, [0.6, 1.64, 4.7], [0.97, 1.24, 0.4], 37));
+    case "dracinT":
+      return mix(K(0, [0.75, 1.75, 5.4], [0.15, 1.22, -0.9], 38), K(1, [0.45, 1.66, 4.6], [0.15, 1.24, -0.9], 37));
+    case "dracinOrbit": {
+      const a = lerp(-0.34, 0.34, e);
+      return { pos: [Math.sin(a) * 8.0, 2.0, Math.cos(a) * 8.0], look: [0, 1.22, -0.2], fov: 40 };
+    }
+    case "dracinTengah":
+      return mix(K(0, [0.55, 1.72, 5.8], [0, 1.22, 0.4], 38), K(1, [0.1, 1.64, 4.9], [0, 1.24, 0.45], 37));
     case "low":
       return mix(K(0, [1.3, 0.45, 4.6], [0, 1.25, 0], 46), K(1, [-0.5, 0.65, 4.0], [0, 1.3, 0], 42));
     case "orbit": {
