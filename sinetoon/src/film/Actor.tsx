@@ -236,7 +236,7 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
     g.rotation.y = s.ry;
     const sc = s.scale ?? 1;
     g.scale.set(sc * body.w, sc * body.h, sc * body.w);
-    shadow.current.position.set(s.p[0], s.p[1] + 0.015, s.p[2]);
+    shadow.current.position.set(s.p[0], (s.shadowY ?? s.p[1]) + 0.015, s.p[2]);
     shadow.current.scale.setScalar(sc * body.w);
 
     const walk = s.walk ?? 0;
@@ -251,10 +251,17 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
     bodyG.current.rotation.z = Math.sin(ph) * 0.045 * walk;
 
     const sw = Math.sin(ph) * 0.7 * walk;
-    hipLG.current.rotation.x = sw - Math.PI * 0.5 * c.sit;
-    hipRG.current.rotation.x = -sw - Math.PI * 0.5 * c.sit;
-    kneeLG.current.rotation.x = Math.max(0, -Math.sin(ph + 0.6)) * 0.9 * walk + Math.PI * 0.5 * c.sit;
-    kneeRG.current.rotation.x = Math.max(0, Math.sin(ph + 0.6)) * 0.9 * walk + Math.PI * 0.5 * c.sit;
+    const kneel = s.kneel ?? 0;
+    const hipSit = s.hipPitch ?? Math.PI * 0.5;
+    const kneeSit = s.kneeBend ?? Math.PI * 0.5;
+    // berlutut melamar: lutut kiri di lantai (paha tegak, betis ke belakang
+    // rata lantai), kaki kanan menapak di depan, badan tetap tegak.
+    hipLG.current.rotation.x = sw - hipSit * c.sit * (1 - kneel) - 0.12 * kneel;
+    hipRG.current.rotation.x = -sw - hipSit * c.sit * (1 - kneel) - 1.35 * kneel;
+    kneeLG.current.rotation.x = Math.max(0, -Math.sin(ph + 0.6)) * 0.9 * walk + kneeSit * c.sit * (1 - kneel) + 1.45 * kneel;
+    kneeRG.current.rotation.x = Math.max(0, Math.sin(ph + 0.6)) * 0.9 * walk + kneeSit * c.sit * (1 - kneel) + 1.35 * kneel;
+    hipLG.current.rotation.z = (s.legSpread ?? 0) + 0.1 * kneel;
+    hipRG.current.rotation.z = -(s.legSpread ?? 0) - 0.1 * kneel;
 
     const aL = s.armL ?? [Math.sin(ph + Math.PI) * 0.65 * walk, 0.12 + Math.sin(t * 1.4 + seed) * 0.03, 0.15 + walk * 0.4];
     const aR = s.armR ?? [Math.sin(ph) * 0.65 * walk, 0.12 + Math.sin(t * 1.4 + seed) * 0.03, 0.15 + walk * 0.4];
@@ -262,8 +269,8 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
       c.aL[i] = damp(c.aL[i], aL[i], k);
       c.aR[i] = damp(c.aR[i], aR[i], k);
     }
-    armLG.current.rotation.set(-c.aL[0], 0, c.aL[1]);
-    armRG.current.rotation.set(-c.aR[0], 0, -c.aR[1]);
+    armLG.current.rotation.set(-c.aL[0], s.armYawL ?? 0, c.aL[1]);
+    armRG.current.rotation.set(-c.aR[0], s.armYawR ?? 0, -c.aR[1]);
     elbLG.current.rotation.x = -c.aL[2];
     elbRG.current.rotation.x = -c.aR[2];
 
