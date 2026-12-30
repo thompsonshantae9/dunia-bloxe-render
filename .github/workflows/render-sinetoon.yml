@@ -15,6 +15,10 @@ on:
         description: Frame per detik sumber
         required: true
         default: "15"
+      pull:
+        description: Tarikan kamera portrait (kecil = lebih dekat)
+        required: false
+        default: "0.42"
 
 permissions:
   contents: read
@@ -36,6 +40,7 @@ jobs:
       TOTAL_FRAMES: ${{ inputs.total_frames }}
       FPS: ${{ inputs.fps }}
       OUT_DIR: frames
+      PULL: ${{ inputs.pull }}
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
