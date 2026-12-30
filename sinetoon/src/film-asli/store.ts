@@ -12,7 +12,12 @@ export type Mood =
   | 'worry'
   | 'grin'
   | 'scream'
-  | 'bored';
+  | 'bored'
+  | 'cry'
+  | 'jealous'
+  | 'panic'
+  | 'soft'
+  | 'laughbig';
 
 export interface CharState {
   p: V3;
@@ -33,6 +38,14 @@ export interface CharState {
   hidden?: boolean;
   headTilt?: number;
   scale?: number;
+  /** Pose terhitung kendaraan (seat anchor, anti-tembus 2026-12-30) */
+  legSpread?: number; // rad, kaki membuka ke samping (motor)
+  hipPitch?: number; // rad, ganti sudut paha duduk (motor)
+  kneeBend?: number; // rad, ganti tekuk lutut duduk (motor)
+  armYawL?: number;
+  armYawR?: number;
+  kneel?: number; // 0..1 berlutut melamar satu lutut
+  shadowY?: number; // lantai kontak bayangan bila root di bawah lantai
 }
 
 export interface CatState {
