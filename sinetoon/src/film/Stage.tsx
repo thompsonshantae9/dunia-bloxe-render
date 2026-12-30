@@ -345,7 +345,7 @@ function dressing(story: Story, idx: number): Prim[] {
   (["H", "P", "T"] as Role[]).forEach((r) => {
     const v = sc.acts[r];
     const [x, , z] = MARKS[r].p;
-    if (v === "sit" || v === "write") out.push(b(x, 0.34, z - 0.12, 0.5, 0.08, 0.45, "#8a5a35"), cy(x, 0.16, z - 0.12, 0.12, 0.32, "#5e3b22"));
+    if (v === "sit" || v === "write") out.push(b(x, 0.19, z - 0.12, 0.56, 0.08, 0.5, "#8a5a35"), b(x, 0.55, z - 0.42, 0.56, 0.85, 0.09, "#8a5a35"), cy(x, 0.08, z - 0.12, 0.12, 0.16, "#5e3b22"));
     if (v === "write") out.push(...at([b(0, 0.6, 0, 0.8, 0.05, 0.4, "#c58f55"), b(-0.36, 0.3, 0, 0.05, 0.6, 0.35, "#22242c"), b(0.36, 0.3, 0, 0.05, 0.6, 0.35, "#22242c")], x + Math.sin(MARKS[r].ry) * 0.6, 0, z + Math.cos(MARKS[r].ry) * 0.6, MARKS[r].ry));
     if (v === "lie") out.push(...at(PROPS.ranjangRS.make(), 1.15, -0.25, 0.0, Math.PI / 2));
   });
