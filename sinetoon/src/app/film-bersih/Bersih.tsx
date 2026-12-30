@@ -210,9 +210,12 @@ const RIAN = (text: string) => L("P", "Rian", text);
 const BAPAK = (text: string) => L("T", "Bapak", text);
 
 // custom=angkot: film "BAPAK GALAK DI ANGKOT!" dialog ACC kimie 2026-12-30,
-// 18 shot x 4 dtk potongan cepat, ekspresi besar close-up wajah, suara manja/
-// marah sesuai situasi, insert HP Bapak/Ibu + kotak cincin, kamera Seedance
-// dracin (wide -> dialogClose pembicara/lawan -> two/orbit reaksi -> loop).
+// REVISI kamera kimie 2026-12-30 malam: pembicara depan full body utuh /
+// close-up emosi, berdua berdampingan full body, samping sebentar, drone
+// zoom turun pembuka, tracking turun angkot depan->samping, ganti kamera
+// pas ganti bicara, gerak pelan halus tanpa kejut, karakter TANPA loncat.
+// Wajib adegan dalam angkot rapi (duduk sebangku berjarak tetap) + adegan
+// turun angkot berurutan kaki menyentuh anak tangga lalu tanah.
 function angkotStory(): Story {
   const base = makeStory(95);
   const angkot = PLACE_INDEX["angkot"];
@@ -220,8 +223,8 @@ function angkotStory(): Story {
   const rian: Look = { gender: "p", body: 2, skin: "#c4854f", hair: 1, outfit: { top: "#2458c9", bottom: "#25304d", shoe: "#17171c", sleeves: true } };
   const bapak: Look = { gender: "p", body: 4, skin: "#a5683b", hair: 959, outfit: { top: "#5e3b22", bottom: "#2b2b36", shoe: "#17171c", sleeves: true, hat: "cap", hatColor: "#17171c", } };
   const penumpang: Look = { gender: "w", body: 0, skin: "#d9a06b", hair: 219, outfit: { top: "#f2a93b", bottom: "#2b5ea7", shoe: "#f4f1ea", skirt: true } };
-  const sc = (cam: string, acts: Record<Role, string>, lines: Line[], tLook: Look = bapak): Scene =>
-    ({ place: angkot, interior: true, cam, acts, lines, lineAtSec: [0.45], looks: { H: sari, P: rian, T: tLook } });
+  const sc = (cam: string, acts: Record<Role, string>, lines: Line[], tLook: Look = bapak, interior = true): Scene =>
+    ({ place: angkot, interior, cam, acts, lines, lineAtSec: [0.45], looks: { H: sari, P: rian, T: tLook } });
   return {
     ...base,
     title: "Bapak Galak di Angkot!",
@@ -232,24 +235,29 @@ function angkotStory(): Story {
     roles: { H: "Pacar", P: "Pacar", T: "Bapak Galak" },
     looks: { H: sari, P: rian, T: bapak },
     scenes: [
-      sc("dracinWide", { H: "manja", P: "lembut", T: "senyumPenumpang" }, [N("Di angkot ini, pacaran mereka ketahuan!")], penumpang),
-      sc("dracinPasangan", { H: "manja", P: "lembut", T: "hidden" }, [SARI("Rian, pegang tanganku dong...")]),
-      sc("dracinPasangan", { H: "cemburuMarah", P: "shock", T: "senyumPenumpang" }, [SARI("Eh, jangan senyum-senyum ke pacarku!")], penumpang),
-      sc("dialogClose", { H: "cemburu", P: "panik", T: "hidden" }, [RIAN("Sari, aku tidak kenal dia!")]),
-      sc("dialogClose", { H: "hpPanik", P: "kagetBesar", T: "hidden" }, [SARI("Bapakku galak! Sembunyi!")]),
-      sc("dialogClose", { H: "panik", P: "sedihBesar", T: "hidden" }, [RIAN("Aku di bawah kursi saja?")]),
-      sc("dialogClose", { H: "kagetBesar", P: "shock", T: "marahBesar" }, [BAPAK("Sari! Laki-laki itu siapa?!")]),
-      sc("dialogClose", { H: "manjaMohon", P: "bow", T: "marahBesar" }, [SARI("Pak, jangan marah ya... dia baik.")]),
-      sc("dialogClose", { H: "menangisBesar", P: "bow", T: "marahBesar" }, [BAPAK("Baik saja tidak cukup!")]),
-      sc("dialogClose", { H: "menangisBesar", P: "sedihBesar", T: "angry" }, [SARI("Pak, aku sayang dia...")]),
-      sc("dialogClose", { H: "menangisBesar", P: "bow", T: "angry" }, [RIAN("Saya Rian, Pak. Saya serius.")]),
-      sc("dialogClose", { H: "shock", P: "think", T: "point" }, [BAPAK("Serius? Buktikan sekarang!")]),
-      sc("dracinOrbit", { H: "kagetBesar", P: "think", T: "senyumPenumpang" }, [N("Semua penumpang menahan napas!")], penumpang),
-      sc("dracinPasangan", { H: "kagetBesar", P: "gugupLamar", T: "hidden" }, [RIAN("Saya mau melamar Sari.")]),
-      sc("dialogClose", { H: "kagetBesar", P: "gugupLamar", T: "hidden" }, [SARI("Rian, kamu serius?")]),
-      sc("dialogClose", { H: "lembut", P: "lembut", T: "tertawaBesar" }, [BAPAK("Akhirnya berani juga kamu!")]),
-      sc("dracinPasangan", { H: "clap", P: "clap", T: "restuLembut" }, [BAPAK("Restu Bapak untuk kalian.")]),
-      sc("dialogClose", { H: "kagetBesar", P: "panik", T: "hpIbuPanik" }, [BAPAK("Aduh, ibumu lebih galak!")]),
+      // drone dari udara zoom turun ke pasangan depan angkot
+      sc("akDrone", { H: "akNaikManja", P: "akNaikLembut", T: "hidden" }, [N("Di angkot ini, pacaran mereka ketahuan!")], bapak, false),
+      // dalam angkot rapi: berdua berdampingan full body sebangku
+      sc("akBerdua", { H: "akDudukManja", P: "akDudukLembut", T: "hidden" }, [SARI("Rian, pegang tanganku dong...")]),
+      sc("akBertiga", { H: "akDudukCemburu", P: "akDudukKaget", T: "akDudukSenyum" }, [SARI("Eh, jangan senyum-senyum ke pacarku!")], penumpang),
+      sc("akDepanP", { H: "akDudukCemburu", P: "akDudukPanik", T: "hidden" }, [RIAN("Sari, aku tidak kenal dia!")]),
+      sc("akCloseH", { H: "akHpPanik", P: "akDudukKaget", T: "hidden" }, [SARI("Bapakku galak! Sembunyi!")]),
+      sc("akDepanP", { H: "akDudukPanik", P: "akDudukSedih", T: "hidden" }, [RIAN("Aku di bawah kursi saja?")]),
+      // Bapak berdiri di lorong, disorot depan full body utuh
+      sc("akDepanT", { H: "akDudukKaget", P: "akDudukKaget", T: "akBerdiriMarah" }, [BAPAK("Sari! Laki-laki itu siapa?!")]),
+      sc("akCloseH", { H: "akDudukMohon", P: "akDudukSedih", T: "akBerdiriMarah" }, [SARI("Pak, jangan marah ya... dia baik.")]),
+      sc("akDepanT", { H: "akDudukMenangis", P: "akDudukSedih", T: "akBerdiriMarah" }, [BAPAK("Baik saja tidak cukup!")]),
+      sc("akCloseH", { H: "akDudukMenangis", P: "akDudukSedih", T: "akBerdiriMarah" }, [SARI("Pak, aku sayang dia...")]),
+      sc("akDepanP", { H: "akDudukMenangis", P: "akBerdiriMenunduk", T: "akBerdiriMarah" }, [RIAN("Saya Rian, Pak. Saya serius.")]),
+      sc("akDepanT", { H: "akDudukKaget", P: "akBerdiriMenunduk", T: "akBerdiriTantang" }, [BAPAK("Serius? Buktikan sekarang!")]),
+      // samping hanya sebentar untuk variasi, meluncur pelan ke depan
+      sc("akSamping", { H: "akDudukKaget", P: "akDudukKaget", T: "akDudukSenyum" }, [N("Semua penumpang menahan napas!")], penumpang),
+      sc("akBerduaLamar", { H: "akDudukKaget", P: "akLamar", T: "hidden" }, [RIAN("Saya mau melamar Sari.")]),
+      sc("akCloseH", { H: "akDudukKaget", P: "akLamar", T: "hidden" }, [SARI("Rian, kamu serius?")]),
+      sc("akDepanT", { H: "akDudukLembut", P: "akDudukLembut", T: "akBerdiriTertawa" }, [BAPAK("Akhirnya berani juga kamu!")]),
+      sc("akBertiga", { H: "akDudukClap", P: "akDudukClap", T: "akBerdiriRestu" }, [BAPAK("Restu Bapak untuk kalian.")]),
+      // turun angkot berurutan rapi, tracking depan ke samping
+      sc("akTrackingTurun", { H: "akTurun", P: "akTurun", T: "akTurun" }, [BAPAK("Aduh, ibumu lebih galak!")], bapak, false),
     ],
   };
 }
