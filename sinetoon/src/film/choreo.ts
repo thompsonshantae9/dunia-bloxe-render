@@ -124,6 +124,72 @@ export function act(verb: string, role: Role, c: ActCtx): CharState {
       s.bounce = 0.4;
       s.lean = -0.06 + wav * 0.05;
       break;
+    // Gerakan ekspresi ala Shorts drama: tubuh ikut bicara, hold terbaca.
+    case "menangisBesar":
+      set("cry", [1.35, -0.2, 2.2], [1.35, -0.2, 2.2]);
+      s.bounce = 0.35; s.lean = 0.18; s.headTilt = slow * 0.06;
+      break;
+    case "cemburu":
+      set("jealous", [0.25, -0.5, 2.0], [0.25, -0.5, 2.0]);
+      s.lean = 0.06; s.headTilt = 0.1;
+      break;
+    case "panik":
+      set("panic", [2.4 + wav * 0.35, 0.7, 0.5], [2.4 - wav * 0.35, 0.7, 0.5]);
+      s.bounce = 0.8; s.lean = -0.08;
+      break;
+    case "lembut":
+      set("soft", [0.55, -0.25, 1.7], [0.55, -0.25, 1.7]);
+      s.headTilt = 0.16; s.lean = 0.08;
+      break;
+    case "tertawaBesar":
+      set("laughbig", [0.45, 0.55, 1.9], [1.3, 0.15, 0.5]);
+      s.bounce = 0.7; s.lean = -0.1 + wav * 0.06;
+      break;
+    case "marahBesar":
+      set("angry", [0.2, 0.8, 1.95], [0.2 + Math.max(0, wav) * 0.9, 0.35, 1.95 - Math.max(0, wav) * 1.5]);
+      s.lean = 0.24; s.bounce = 0.35;
+      break;
+    case "kagetBesar":
+      set("shock", [1.1, 0.8, 1.6], [1.1, 0.8, 1.6]);
+      s.lean = -0.14; s.bounce = 0.5;
+      break;
+    case "sedihBesar":
+      set("sad", [0.2, 0.05, 0.2], [0.2, 0.05, 0.2]);
+      s.headTilt = 0.2; s.lean = 0.22;
+      break;
+    case "manja":
+      set("soft", [0.85, -0.3, 1.15], [1.15 + slow * 0.12, -0.15, 0.55]);
+      s.headTilt = 0.22; s.lean = 0.1; s.bounce = 0.18;
+      break;
+    case "manjaMohon":
+      set("soft", [1.05, -0.28, 1.7], [1.05, 0.28, 1.7]);
+      s.headTilt = 0.18; s.lean = 0.14; s.bounce = 0.3;
+      break;
+    case "cemburuMarah":
+      set("jealous", [0.25, -0.5, 2.0], [1.55 + wav * 0.12, 0.05, 0.1]);
+      s.lean = 0.16; s.bounce = 0.25;
+      break;
+    case "senyumPenumpang":
+      set("grin", [0.2, 0.2, 0.4], [0.35, 2.2 + wav * 0.25, 0.4]);
+      s.headTilt = 0.12; s.bounce = 0.2;
+      break;
+    case "hpPanik":
+      set("panic", [2.2 + wav * 0.3, 0.7, 0.5], [1.3, -0.05, 0.45]);
+      s.bounce = 0.85; s.lean = -0.08; s.propR = "hpBapak";
+      break;
+    case "hpIbuPanik":
+      set("panic", [2.2 + wav * 0.3, 0.7, 0.5], [1.3, -0.05, 0.45]);
+      s.bounce = 0.85; s.lean = -0.08; s.propR = "hpIbu";
+      break;
+    case "gugupLamar":
+      set("worry", [0.55, -0.1, 0.7], [1.25, -0.05, 0.45]);
+      s.p = [x, -0.24, z]; s.sit = 0.55; s.lean = 0.12; s.bounce = 0.22;
+      s.propR = "kotakCincin";
+      break;
+    case "restuLembut":
+      set("soft", [1.15, -0.35, 0.9], [1.3, 0.1, 0.55]);
+      s.headTilt = 0.14; s.lean = 0.08; s.bounce = 0.15;
+      break;
     case "smug":
       set("smug", [0.75, -0.45, 2.0], [0.7, -0.45, 1.9]);
       s.lean = -0.07;
@@ -430,6 +496,14 @@ export function camera(kind: string, u: number, hx: number): { pos: V3; look: V3
       return mix(K(0, [0.25, 1.72, 5.6], [0.95, 1.22, 0.35], 38), K(1, [0.6, 1.64, 4.7], [0.97, 1.24, 0.4], 37));
     case "dracinT":
       return mix(K(0, [0.75, 1.75, 5.4], [0.15, 1.22, -0.9], 38), K(1, [0.45, 1.66, 4.6], [0.15, 1.24, -0.9], 37));
+    case "dracinCloseH":
+      return mix(K(0, [-0.35, 1.78, 3.9], [-0.92, 1.32, 0.5], 37), K(1, [-0.66, 1.72, 2.72], [-0.94, 1.36, 0.52], 36));
+    case "dracinCloseP":
+      return mix(K(0, [0.45, 1.78, 3.9], [0.97, 1.32, 0.4], 37), K(1, [0.72, 1.72, 2.72], [0.99, 1.36, 0.42], 36));
+    case "dracinCloseT":
+      return mix(K(0, [0.55, 1.8, 3.7], [0.15, 1.32, -0.9], 37), K(1, [0.36, 1.74, 2.55], [0.15, 1.36, -0.9], 36));
+    case "dracinPasangan":
+      return mix(K(0, [0.35, 1.85, 6.6], [0, 1.24, 0.25], 40), K(1, [-0.25, 1.76, 5.7], [0, 1.26, 0.3], 39));
     case "dracinOrbit": {
       const a = lerp(-0.34, 0.34, e);
       return { pos: [Math.sin(a) * 8.0, 2.0, Math.cos(a) * 8.0], look: [0, 1.22, -0.2], fov: 40 };
