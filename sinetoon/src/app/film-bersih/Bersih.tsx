@@ -144,12 +144,12 @@ function hotelStory(): Story {
   const satpam: Look = { gender: "p", body: 4, skin: "#a5683b", hair: 0, outfit: { top: "#1b2540", bottom: "#1b2540", shoe: "#0d0d12", sleeves: true, hat: "police", hatColor: "#1b2540", acc: ["badge", "belt"] } };
   const resepsionis: Look = { gender: "w", body: 0, skin: "#eabb8f", hair: 138, outfit: { top: "#8c1c3a", bottom: "#2b2b36", shoe: "#17171c", sleeves: true, skirt: true, acc: ["badge"] } };
   const manajer: Look = { gender: "p", body: 1, skin: "#c4854f", hair: 1, outfit: { top: "#23232e", bottom: "#23232e", shoe: "#0d0d12", sleeves: true, acc: ["coat", "tie", "glasses", "badge"] } };
-  const sc = (cam: string, acts: Record<Role, string>, lines: Line[], tLook: Look = resepsionis): Scene =>
-    ({ place: hotel, interior: true, cam, acts, lines, looks: { H: nenek, P: satpam, T: tLook } });
+  const sc = (cam: string, acts: Record<Role, string>, lines: Line[], tLook: Look = resepsionis, lineAtSec?: number[]): Scene =>
+    ({ place: hotel, interior: true, cam, acts, lines, lineAtSec, looks: { H: nenek, P: satpam, T: tLook } });
   return {
     ...base,
     title: "Rumah Ini Bukan Milikmu!",
-    style: 2,
+    style: 0,
     time: 2,
     sceneLen: 7.2,
     prof: profByName("Satpam"),
@@ -157,16 +157,16 @@ function hotelStory(): Story {
     roles: { H: "Pemilik Hotel", P: "Satpam", T: "Resepsionis" },
     looks: { H: nenek, P: satpam, T: resepsionis },
     scenes: [
-      sc("two", { H: "pegangTas", P: "point", T: "wave" }, [N("Di hotel mewah ini, nenek sederhana diusir!")]),
-      sc("dialog", { H: "pegangTas", P: "point", T: "shock" }, [SATPAM("Rumah ini bukan milikmu! Keluar!")]),
-      sc("dialog", { H: "pegangTas", P: "angry", T: "talk" }, [NENEK("Saya hanya mau duduk sebentar."), RESEPSIONIS("Pak, jangan kasar sama tamu.")]),
-      sc("dialog", { H: "angkatKartu", P: "point", T: "shock" }, [SATPAM("Dia tidak punya kartu kamar!"), NENEK("Kartuku ada di tas ini.")]),
-      sc("orbit", { H: "angkatKartu", P: "shock", T: "wave" }, [N("Semua tamu langsung menoleh!"), MANAJER("Ibu pemilik hotel datang!")], manajer),
-      sc("dialog", { H: "angkatKartu", P: "shock", T: "bow" }, [SATPAM("Pemilik hotel?!"), NENEK("Iya, hotel ini milik saya.")], manajer),
-      sc("two", { H: "pegangTas", P: "bow", T: "bow" }, [RESEPSIONIS("Maafkan kami, Bu."), NENEK("Saya sedang menguji pelayanan kalian.")]),
-      sc("dialog", { H: "talk", P: "bow", T: "clap" }, [SATPAM("Saya salah, Bu. Maafkan saya."), NENEK("Tamu sederhana juga harus dihormati.")]),
-      sc("orbit", { H: "waveKartu", P: "clap", T: "clap" }, [N("Semua tamu bertepuk tangan!")], manajer),
-      sc("hero", { H: "waveKartu", P: "clap", T: "wave" }, [NENEK("Besok saya datang lagi menyamar!")]),
+      sc("dracinWide", { H: "pegangTas", P: "point", T: "wave" }, [N("Di hotel mewah ini, nenek sederhana diusir!")], resepsionis, [0.25]),
+      sc("dialog", { H: "pegangTas", P: "point", T: "shock" }, [SATPAM("Rumah ini bukan milikmu! Keluar!")], resepsionis, [0.6]),
+      sc("dialog", { H: "pegangTas", P: "angry", T: "talk" }, [NENEK("Saya hanya mau duduk sebentar."), RESEPSIONIS("Pak, jangan kasar sama tamu.")], resepsionis, [0.8, 3.54]),
+      sc("dialog", { H: "angkatKartu", P: "point", T: "shock" }, [SATPAM("Dia tidak punya kartu kamar!"), NENEK("Kartuku ada di tas ini.")], resepsionis, [0.8, 3.3]),
+      sc("dracinOrbit", { H: "angkatKartu", P: "shock", T: "wave" }, [N("Semua tamu langsung menoleh!"), MANAJER("Ibu pemilik hotel datang!")], manajer, [0.7, 2.84]),
+      sc("dialog", { H: "angkatKartu", P: "shock", T: "bow" }, [SATPAM("Pemilik hotel?!"), NENEK("Iya, hotel ini milik saya.")], manajer, [0.9, 2.42]),
+      sc("dialog", { H: "pegangTas", P: "bow", T: "bow" }, [RESEPSIONIS("Maafkan kami, Bu."), NENEK("Saya sedang menguji pelayanan kalian.")], resepsionis, [0.8, 2.39]),
+      sc("dialog", { H: "talk", P: "bow", T: "clap" }, [SATPAM("Saya salah, Bu. Maafkan saya."), NENEK("Tamu sederhana juga harus dihormati.")], resepsionis, [0.8, 3.33]),
+      sc("dracinOrbit", { H: "waveKartu", P: "clap", T: "clap" }, [N("Semua tamu bertepuk tangan!")], manajer, [1.6]),
+      sc("dracinTengah", { H: "waveKartuTengah", P: "hidden", T: "hidden" }, [NENEK("Besok saya datang lagi menyamar!")], resepsionis, [1.8]),
     ],
   };
 }
