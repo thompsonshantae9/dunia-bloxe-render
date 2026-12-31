@@ -314,6 +314,8 @@ function ManchesterDetail({ interior, t }: { interior: boolean; t: number }) {
     () =>
       canvasTex(1024, 256, (c) => {
         c.clearRect(0, 0, 1024, 256);
+        c.fillStyle = "rgba(16,8,24,0.92)"; c.fillRect(6, 6, 1012, 244);
+        c.strokeStyle = "#ff2e2e"; c.lineWidth = 10; c.strokeRect(12, 12, 1000, 232);
         c.fillStyle = "#ffd23f"; c.textAlign = "center"; c.textBaseline = "middle";
         c.shadowColor = "#ff3b30"; c.shadowBlur = 34;
         c.font = "900 118px sans-serif";
@@ -321,20 +323,71 @@ function ManchesterDetail({ interior, t }: { interior: boolean; t: number }) {
       }),
     [],
   );
-  // titik kembang api: perisai + trisula + ledakan bintang, menyala bergelombang
+  // Emblem kembang api BESAR terbaca (revisi kimie 2026-12-31): perisai
+  // merah-emas garis manik menyala, trisula emas tiga mata panah, tulisan
+  // MU di dalam perisai. Generik, bukan logo resmi. Digambar sebagai
+  // tekstur canvas satu bidang supaya bentuknya utuh, bukan titik lepas
+  // yang terbaca "III" seperti versi lama.
+  const emblemTex = useMemo(
+    () =>
+      canvasTex(1024, 1024, (c) => {
+        c.clearRect(0, 0, 1024, 1024);
+        const shield = (inset: number) => {
+          const x0 = 122 + inset, x1 = 902 - inset, y0 = 58 + inset * 0.7;
+          c.beginPath();
+          c.moveTo(x0, y0);
+          c.quadraticCurveTo(512, y0 - 34, x1, y0);
+          c.bezierCurveTo(x1 - 6, 430, 820 - inset * 1.4, 760, 512, 968 - inset * 1.15);
+          c.bezierCurveTo(204 + inset * 1.4, 760, x0 + 6, 430, x0, y0);
+          c.closePath();
+        };
+        const beads = (inset: number, color: string, w: number, glow: string) => {
+          shield(inset);
+          c.strokeStyle = color; c.lineWidth = w; c.lineCap = "round";
+          c.setLineDash([0.1, w * 1.55]);
+          c.shadowColor = glow; c.shadowBlur = 26;
+          c.stroke(); c.stroke();
+          c.setLineDash([]); c.shadowBlur = 0;
+        };
+        // isi perisai gelap tipis supaya trisula kontras di langit malam
+        shield(46);
+        c.fillStyle = "rgba(24,8,38,0.55)"; c.fill();
+        beads(0, "#ff2e2e", 30, "#ff2e2e"); // manik merah luar
+        beads(52, "#ffd23f", 24, "#ffb52e"); // manik emas dalam
+        // trisula emas: tiga batang manik + mata panah runcing + palang
+        c.shadowColor = "#ffb52e"; c.shadowBlur = 22;
+        for (const [x, top] of [[330, 252], [512, 196], [694, 252]] as [number, number][]) {
+          c.strokeStyle = "#ffd23f"; c.lineWidth = 26; c.lineCap = "round";
+          c.setLineDash([0.1, 40]);
+          c.beginPath(); c.moveTo(x, 668); c.lineTo(x, top + 92); c.stroke();
+          c.setLineDash([]);
+          c.fillStyle = "#ffd23f";
+          c.beginPath();
+          c.moveTo(x, top); c.lineTo(x - 52, top + 112); c.lineTo(x + 52, top + 112);
+          c.closePath(); c.fill();
+        }
+        c.strokeStyle = "#ffd23f"; c.lineWidth = 24; c.lineCap = "round";
+        c.setLineDash([0.1, 38]);
+        c.beginPath(); c.moveTo(308, 668); c.lineTo(716, 668); c.stroke();
+        c.setLineDash([]);
+        // tulisan MU besar di dalam perisai bawah palang trisula
+        c.shadowColor = "#ff2e2e"; c.shadowBlur = 30;
+        c.fillStyle = "#ffd23f"; c.textAlign = "center"; c.textBaseline = "middle";
+        c.font = "900 148px sans-serif";
+        c.fillText("MU", 512, 782);
+        c.shadowBlur = 0;
+        // percik bintang kecil di sudut dalam perisai
+        c.fillStyle = "#fff3c4";
+        for (const [x, y, r] of [[238, 210, 13], [786, 210, 13], [512, 118, 11], [262, 560, 10], [762, 560, 10]] as [number, number, number][]) {
+          c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+        }
+      }),
+    [],
+  );
+  // titik kembang api: ledakan bintang di sekeliling emblem, menyala bergelombang
   const pts = useMemo(() => {
     const out: { p: [number, number, number]; c: string; ph: number }[] = [];
-    const cx = 0, cy0 = 8.9, cz = -12;
-    for (let i = 0; i <= 44; i++) { // garis perisai
-      const a = (i / 44) * Math.PI * 2;
-      const rx = Math.sin(a) * 2.2, ry = Math.cos(a) * 2.6 - Math.max(0, -Math.cos(a)) * 0.8;
-      out.push({ p: [cx + rx, cy0 + ry, cz], c: i % 3 ? "#ff3b30" : "#ffd23f", ph: i * 0.35 });
-    }
-    for (const dx of [-0.88, 0, 0.88]) { // trisula tiga mata
-      for (let i = 0; i < 9; i++) out.push({ p: [cx + dx, cy0 - 1.35 + i * 0.3, cz], c: "#ffe9a8", ph: i * 0.4 + dx });
-      out.push({ p: [cx + dx - 0.24, cy0 + 1.1, cz], c: "#ffe9a8", ph: dx }, { p: [cx + dx + 0.24, cy0 + 1.1, cz], c: "#ffe9a8", ph: dx + 1 });
-    }
-    for (let i = 0; i < 9; i++) out.push({ p: [cx - 0.96 + i * 0.24, cy0 - 1.35, cz], c: "#ffe9a8", ph: i * 0.3 });
+    const cz = -12;
     const r = rng(123);
     for (const [bx, by, col] of [[-4.6, 9.6, "#ff5b77"], [4.7, 10.0, "#ffd23f"], [-3.6, 7.0, "#ffffff"], [3.9, 6.8, "#ff3b30"]] as [number, number, string][])
       for (let i = 0; i < 26; i++) {
@@ -351,11 +404,16 @@ function ManchesterDetail({ interior, t }: { interior: boolean; t: number }) {
       </mesh>
     );
   const glow = 0.72 + 0.28 * Math.sin(t * 5.2);
+  const emblemScale = 1 + 0.018 * Math.sin(t * 3.1); // napas menyala halus, tidak loncat
   return (
     <>
-      <mesh position={[0, 4.75, -6.9]}>
+      <mesh position={[0, 7.2, -6.4]} scale={[emblemScale, emblemScale, 1]}>
+        <planeGeometry args={[4.35, 4.35]} />
+        <meshBasicMaterial map={emblemTex} transparent alphaTest={0.35} opacity={0.82 + 0.18 * glow} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 4.62, -6.2]}>
         <planeGeometry args={[5.8, 1.45]} />
-        <meshBasicMaterial map={apiTex} transparent opacity={0.65 + 0.35 * glow} depthWrite={false} />
+        <meshBasicMaterial map={apiTex} transparent alphaTest={0.35} opacity={0.65 + 0.35 * glow} depthWrite={false} />
       </mesh>
       {pts.map((q, i) => {
         const k = 0.55 + 0.45 * Math.sin(t * 6 + q.ph);
@@ -420,7 +478,7 @@ function dressing(story: Story, idx: number): Prim[] {
   (["H", "P", "T"] as Role[]).forEach((r) => {
     const v = sc.acts[r];
     const [x, , z] = MARKS[r].p;
-    if (v === "sit" || v === "write") out.push(b(x, 0.19, z - 0.12, 0.56, 0.08, 0.5, "#8a5a35"), b(x, 0.55, z - 0.42, 0.56, 0.85, 0.09, "#8a5a35"), cy(x, 0.08, z - 0.12, 0.12, 0.16, "#5e3b22"));
+    if (v === "sit" || v === "write" || v === "sitcry") out.push(b(x, 0.19, z - 0.12, 0.56, 0.08, 0.5, "#8a5a35"), b(x, 0.55, z - 0.47, 0.56, 0.85, 0.09, "#8a5a35"), cy(x, 0.08, z - 0.12, 0.12, 0.16, "#5e3b22"));
     if (v === "write") out.push(...at([b(0, 0.6, 0, 0.8, 0.05, 0.4, "#c58f55"), b(-0.36, 0.3, 0, 0.05, 0.6, 0.35, "#22242c"), b(0.36, 0.3, 0, 0.05, 0.6, 0.35, "#22242c")], x + Math.sin(MARKS[r].ry) * 0.6, 0, z + Math.cos(MARKS[r].ry) * 0.6, MARKS[r].ry));
     if (v === "lie") out.push(...at(PROPS.ranjangRS.make(), 1.15, -0.25, 0.0, Math.PI / 2));
   });
@@ -518,9 +576,10 @@ function World({ story, clock, look, pullK }: { story: Story; clock: Clock; look
       // saling memandang
       const speaker = line && line.who !== "N" && line.who !== role ? (line.who as Role) : role === "H" ? "P" : "H";
       if (!s.walk && !s.lie && scn.acts[speaker] !== "hidden") {
-        const o = MARKS[speaker].p;
-        // menoleh ke lawan bicara, tetap terlihat kamera
-        s.look = [o[0] * 0.7, 1.4, o[2] + 2.4];
+        // menoleh ke posisi lawan bicara SEBENARNYA (kursi bus/angkot,
+        // berlutut, berdiri), bukan mark generik; mata mendahului kepala
+        const o = act(scn.acts[speaker], speaker, { ...ctx, talking: line?.who === speaker }).p;
+        s.look = [o[0] * 0.72 + s.p[0] * 0.28, (o[1] + 1.42) * 0.85 + 0.2, o[2] + 2.3];
       }
       return { s, t, talking, snap: lt < 0.12 };
     },
