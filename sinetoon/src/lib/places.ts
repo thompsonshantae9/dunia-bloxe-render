@@ -170,13 +170,13 @@ const base = (s: Style, r: Rand, o: BuildOpt) => [...ground(s.ground), ...road()
 // baris anti-tembus seat anchor (dudukan top 0,23, sandaran z-0,27),
 // penumpang baris belakang duduk hadap depan, kaca malam kota. ===
 const busSeat=(x:number,z:number,c:string):Prim[]=>[
-  b(x,0.16,z,0.72,0.14,0.56,c), b(x,0.65,z-0.27,0.72,0.98,0.13,c),
-  b(x,1.2,z-0.27,0.45,0.2,0.12,c),
+  b(x,0.16,z,0.72,0.14,0.56,c), b(x,0.65,z-0.47,0.72,0.98,0.13,c),
+  b(x,1.2,z-0.47,0.45,0.2,0.12,c),
   b(x-0.31,0.08,z+0.18,0.09,0.16,0.09,"#2c313c"), b(x+0.31,0.08,z+0.18,0.09,0.16,0.09,"#2c313c"),
 ];
 const busPax=(x:number,z:number,skin:string,top:string,hair:string):Prim[]=>[
-  b(x,0.52,z-0.05,0.52,0.62,0.34,top), sp(x,1.12,z-0.02,0.62,skin,0.66,0.58),
-  sp(x,1.3,z-0.08,0.64,hair,0.42,0.6),
+  b(x,0.52,z+0.02,0.52,0.62,0.34,top), sp(x,1.12,z+0.05,0.62,skin,0.66,0.58),
+  sp(x,1.3,z-0.01,0.64,hair,0.42,0.6),
   b(x-0.14,0.28,z+0.24,0.17,0.14,0.42,"#25304d"), b(x+0.14,0.28,z+0.24,0.17,0.14,0.42,"#25304d"),
   b(x-0.14,0.05,z+0.42,0.17,0.1,0.24,"#17171c"), b(x+0.14,0.05,z+0.42,0.17,0.1,0.24,"#17171c"),
   sp(x-0.11,1.14,z+0.27,0.07,"#17171c"), sp(x+0.11,1.14,z+0.27,0.07,"#17171c"),
@@ -184,8 +184,8 @@ const busPax=(x:number,z:number,skin:string,top:string,hair:string):Prim[]=>[
 function busMuInt():Prim[]{
   const out:Prim[]=[
     b(0,-0.12,0,40,0.2,30,"#14141a"),
-    b(0,-0.03,-1.6,5.2,0.06,7.6,"#3a3d44"), // lantai bus
-    b(0,0.012,-1.4,0.88,0.025,6.8,"#8c1c3a"), // karpet lorong tengah
+    b(0,-0.03,0.4,5.2,0.06,11.6,"#3a3d44"), // lantai bus memanjang ke kamera, tanpa pita hitam
+    b(0,0.012,0.2,0.88,0.025,10.4,"#8c1c3a"), // karpet lorong tengah
     b(0,1.7,-4.75,5.4,3.6,0.18,"#a31621"), // dinding belakang merah
     b(-2.62,1.35,-1.6,0.16,2.9,7.4,"#a31621"), b(2.62,1.35,-1.6,0.16,2.9,7.4,"#a31621"),
     b(0,2.86,-1.6,5.4,0.16,7.6,"#f4ead6"), // plafon
@@ -195,7 +195,7 @@ function busMuInt():Prim[]{
   ];
   const skins=["#eabb8f","#c4854f","#8a5a35","#d9a06b"],tops=["#2458c9","#f2a93b","#1f7a8c","#c7278f","#e8413c","#3f7a3a"],hairs=["#17171c","#4a3220","#8a8f98","#e8c873"];
   let n=0;
-  for(const z of [-1.55,-2.68,-3.81]) for(const x of [-1.62,-0.8,0.8,1.62]){
+  for(const z of [-1.55,-2.68,-3.81]) for(const x of [-1.72,-0.76,0.76,1.72]){
     out.push(...busSeat(x,z,z===-1.55?"#b91c2e":"#8c1c3a"));
     if(z!==-1.55){ out.push(...busPax(x,z,skins[n%4],tops[n%6],hairs[n%4])); n++; }
   }
@@ -291,13 +291,13 @@ export const PLACES: Place[] = [
     (s, r) => [...room(s, r), ...winIn(s, 0, 2.4), ...prop("ranjang", -3.8, -2.8), ...prop("lemari", 4.4, -3.8), ...prop("mejaKerja", 2.4, -3.5), ...prop("lukisan", -2, -4.25, 0, 0.4, 0.7)]),
   P("hotel", "Hotel", "🛎️", "GRAND HOTEL PERMATA", "Lobi Hotel",
     (s, r) => [...base(s, r, { w: 8.5, h: 9, floors: 6, cols: 6, roof: "dome", z: -8 }), b(0, 2.3, -5.6, 4, 0.2, 2, s.accent), cy(-1.8, 1.15, -4.8, 0.12, 2.3, "#e3b341"), cy(1.8, 1.15, -4.8, 0.12, 2.3, "#e3b341"), b(0, 0.02, -3.2, 1.6, 0.02, 4, "#b4314f"), ...prop("mobilMewah", -5, -2, 0.2)],
-    (s, r) => [...room(s, r), ...prop("chandelier", 0, -2.2, 0, 3.1, 1.5), b(0, 0.6, -3.4, 2.8, 1.2, 0.6, "#5e3b22"), b(0, 1.23, -3.4, 3, 0.08, 0.7, "#e3b341"), ...prop("sofaMewah", -3.8, -2.6, 0.5), ...prop("sofaMewah", 3.8, -2.6, -0.5), ...prop("tanaman", -2.1, -3.8, 0, 0, 1.4), ...prop("tanaman", 2.1, -3.8, 0, 0, 1.4)]),
+    (s, r) => [...room(s, r), ...prop("chandelier", 0, -2.2, 0, 3.1, 1.5)]), // sofa/meja/tanaman dari HotelDetail Stage, jangan dobel
   P("mall", "Mall", "🛍️", "PLAZA NUSANTARA", "Butik Mall",
     (s, r) => [...base(s, r, { w: 12, h: 5.4, floors: 3, cols: 8, roof: "flat", z: -8 }), ...prop("mobil", -5, -2.4), ...prop("mobil", 5.4, -2.4, 3.14)],
     (s, r) => [...room(s, r), ...[-3.6, 0, 3.6].flatMap((x) => [b(x, 1.7, -4.22, 3, 2.8, 0.06, "#cdeefc"), cy(x, 1.1, -3.9, 0.45, 1.1, pick(r, ["#e8413c", "#9b59d0", "#20bf8f", "#f2a93b"])), sp(x, 1.9, -3.9, 0.35, "#e9d9c5")]), ...prop("bangku", -3.8, -1.2, 0.5), ...prop("mesinKasir", 4, -1.4, -0.4)]),
   P("bandara", "Bandara", "✈️", "BANDARA INTERNASIONAL", "Terminal / Kokpit",
     (s, r) => [...ground("#8d9096"), b(0, 0.01, 1, 60, 0.02, 0.2, "#ffd800"), ...building(s, r, { w: 10, h: 3, floors: 1, cols: 8, roof: "flat", x: -7, z: -9 }), ...prop("pesawat", 3.5, -5, 0.35, 0, 1.6), cy(9, 3, -10, 1.2, 6, "#d7dce4"), b(9, 6.4, -10, 2.4, 1.1, 2, "#5ec1ee"), ...prop("cone", -2.5, -2), ...prop("cone", 6, -1.5), ...scenery(s, r).slice(-60)],
-    (s, r) => [...room(s, r, "#cfd6de"), ...winIn(s, -3.4, 2.4), ...winIn(s, 0, 2.4), ...winIn(s, 3.4, 2.4), ...at(PROPS.pesawat.make(), 0, 0.7, -6, 0, 1.4), ...prop("bangku", -3.6, -2.8), ...prop("bangku", 3.6, -2.8), ...prop("mejaKerja", 4.4, -0.8, -1)]),
+    (s, r) => [...room(s, r, "#cfd6de"), ...winIn(s, -3.4, 2.4), ...winIn(s, 0, 2.4), ...winIn(s, 3.4, 2.4), ...at(PROPS.pesawat.make(), 0, 0.7, -9.5, 0, 1.1), ...prop("bangku", -3.6, -2.8), ...prop("bangku", 3.6, -2.8), ...prop("mejaKerja", 4.4, -0.8, -1)]),
   P("pelabuhan", "Pantai & Pelabuhan", "⚓", "DERMAGA SAMUDRA", "Ruang Nahkoda",
     (s, r) => [...ground("#e3cd92"), b(0, 0.02, -12, 60, 0.04, 14, s.flavor === "horror" ? "#14303a" : "#1f8fd0"), ...prop("perahu", -5, -7, 0.2, 0, 1.6), ...prop("perahu", 5.5, -9, -0.4, 0, 2), ...[-2.5, 0, 2.5].map((x) => b(x, 0.12, -4.6, 2.4, 0.16, 1.6, "#8a5a35")), ...prop("palem", -6, -2), ...prop("palem", 6.4, -3, 1), ...prop("palem", -8, -4, 2), sp(8, 6, -24, 3, "#ffd36b", 3, 3, true), ...scenery(s, r).slice(-30)],
     (s, r) => [...room(s, r, "#5e7d96"), ...winIn(s, -1.8, 2.3), ...winIn(s, 0, 2.3), ...winIn(s, 1.8, 2.3), tr(0, 1.1, -3.6, 1.1, "#8a5a35"), cy(0, 0.55, -3.7, 0.15, 1.1, "#5e3b22"), ...prop("meja", -3.8, -2.8), ...prop("globe", 3.6, -3.2), ...prop("lemari", 4.8, -3.8)]),
@@ -343,14 +343,14 @@ export const PLACES: Place[] = [
       b(-3.7, 1.9, -3.16, 0.7, 0.5, 0.04, "#e8413c"), b(-3.7, 1.96, -3.13, 0.48, 0.09, 0.02, "#ffffff"),
       // bangku panjang vinyl: dudukan + sandaran + sekat kursi rapi
       b(-0.55, 0.185, -1.89, 4.5, 0.16, 0.6, "#7a1f3d"),
-      b(-0.55, 0.275, -1.89, 4.54, 0.03, 0.64, "#a52a4e"),
-      b(-0.55, 0.72, -2.24, 4.5, 0.92, 0.16, "#7a1f3d"),
-      b(-0.55, 1.14, -2.24, 4.54, 0.1, 0.18, "#a52a4e"),
+      b(-0.55, 0.26, -1.89, 4.54, 0.03, 0.64, "#a52a4e"), // atas 0,275 = bawah paha
+      b(-0.55, 0.72, -2.36, 4.5, 0.92, 0.16, "#7a1f3d"), // muka -2,28 di belakang kepala
+      b(-0.55, 1.14, -2.36, 4.54, 0.1, 0.18, "#a52a4e"),
       ...[-2.05, -1.05, -0.05, 0.95].map((x) => b(x, 0.295, -1.89, 0.045, 0.02, 0.58, "#5e142c")),
-      ...[-2.05, -1.05, -0.05, 0.95].map((x) => b(x, 0.72, -2.15, 0.045, 0.86, 0.02, "#5e142c")),
+      ...[-2.05, -1.05, -0.05, 0.95].map((x) => b(x, 0.72, -2.27, 0.045, 0.86, 0.02, "#5e142c")),
       ...[-2.5, -0.55, 1.4].map((x) => b(x, 0.07, -1.78, 0.16, 0.14, 0.7, "#2c313c")),
       // bangku samping kiri pendek + partisi sopir
-      b(-3.55, 0.185, -0.7, 0.8, 0.16, 1.9, "#7a1f3d"), b(-3.55, 0.275, -0.7, 0.84, 0.03, 1.94, "#a52a4e"),
+      b(-3.55, 0.185, -0.7, 0.8, 0.16, 1.9, "#7a1f3d"), b(-3.55, 0.26, -0.7, 0.84, 0.03, 1.94, "#a52a4e"),
       b(-3.98, 0.72, -0.7, 0.14, 0.92, 1.9, "#7a1f3d"),
       b(-3.55, 0.07, -0.7, 0.6, 0.14, 0.16, "#2c313c"),
       // pintu geser kanan TERBUKA: lubang gelap, daun pintu tergeser,
