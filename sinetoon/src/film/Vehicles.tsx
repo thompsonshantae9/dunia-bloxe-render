@@ -34,17 +34,21 @@ export function seatedState(a: SeatAnchor, mood: Mood = "neutral", arms: "lap" |
 }
 
 /** Kursi kendaraan: dudukan tepat SEAT_TOP, sandaran di belakang punggung. */
-function seatPrims(x: number, floorY: number, z: number, color: string, w = 0.72): Prim[] {
+function seatPrims(x: number, floorY: number, z: number, color: string, w = 0.72, arms: "both" | "L" | "R" | "none" = "both"): Prim[] {
   const top = floorY + SEAT_TOP;
-  return [
+  const out: Prim[] = [
     b(x, top - 0.07, z + 0.03, w, 0.14, 0.56, color), // dudukan
-    b(x, top + 0.42, z - 0.27, w, 0.98, 0.13, color), // sandaran (depan z-0,205)
-    b(x, top + 0.98, z - 0.27, w * 0.62, 0.22, 0.12, color), // headrest
+    // sandaran muka z-0,405: belakang kepala chibi z-0,384, rok z-0,31;
+    // sandaran lama z-0,205 menembus kepala 0,18
+    b(x, top + 0.42, z - 0.47, w, 0.98, 0.13, color),
+    b(x, top + 0.98, z - 0.47, w * 0.62, 0.22, 0.12, color), // headrest
     b(x - w / 2 + 0.05, floorY + 0.08, z + 0.18, 0.09, 0.16, 0.09, "#2c313c"),
     b(x + w / 2 - 0.05, floorY + 0.08, z + 0.18, 0.09, 0.16, 0.09, "#2c313c"),
-    b(x - w / 2 - 0.035, top + 0.22, z + 0.05, 0.07, 0.07, 0.5, "#3a3f4b"), // armrest
-    b(x + w / 2 + 0.035, top + 0.22, z + 0.05, 0.07, 0.07, 0.5, "#3a3f4b"),
   ];
+  // armrest bersama antar kursi tetangga, tidak saling menembus
+  if (arms === "both" || arms === "L") out.push(b(x - w / 2 - 0.04, top + 0.22, z + 0.05, 0.07, 0.07, 0.5, "#3a3f4b"));
+  if (arms === "both" || arms === "R") out.push(b(x + w / 2 + 0.04, top + 0.22, z + 0.05, 0.07, 0.07, 0.5, "#3a3f4b"));
+  return out;
 }
 
 const lookAt = (seed: number, uniform?: Look["outfit"]): Look => {
@@ -53,7 +57,13 @@ const lookAt = (seed: number, uniform?: Look["outfit"]): Look => {
 };
 function Passenger({ seed, state, uniform }: { seed: number; state: CharState; uniform?: Look["outfit"] }) {
   const look = useMemo(() => lookAt(seed, uniform), [seed, uniform]);
-  return <Actor look={look} seed={seed} frame={() => ({ s: state, t: seed * 0.37, talking: false, snap: true })} />;
+  // snap hanya frame pertama lalu waktu maju: spring settle ke pose
+  // lap/setir/grip stang (snap terus = lengan reset istirahat tiap frame)
+  const frame = useMemo(() => {
+    let n = 0;
+    return () => ({ s: state, t: seed * 0.37 + n++ * 0.05, talking: false, snap: n === 1 });
+  }, [seed, state]);
+  return <Actor look={look} seed={seed} frame={frame} />;
 }
 const moods: Mood[] = ["neutral", "smile", "soft", "neutral", "grin"];
 const glass = (x: number, y: number, z: number, w: number, h: number, d: number, r?: [number, number, number]) => (
@@ -70,26 +80,26 @@ const wheel = (x: number, y: number, z: number, r: number): Prim[] => [
 
 /* ================= BUS: kursi 2x2, 30 penumpang + sopir ================= */
 export const BUS_ROWS = 8;
-export const BUS_SEAT_X = [-1.62, -0.8, 0.8, 1.62]; // 2 | lorong 0,88 | 2
-export const busSeatZ = (row: number) => 2.6 - row * 1.08;
+export const BUS_SEAT_X = [-1.72, -0.76, 0.76, 1.72]; // 2 | lorong | 2, jarak 0,96 kepala tidak bersentuhan
+export const busSeatZ = (row: number) => 2.45 - row * 1.08;
 export const BUS_PASSENGERS = 30;
 
 function BusInterior() {
   const prims: Prim[] = [
-    b(0, -0.06, -1.2, 4.3, 0.12, 10.6, "#3a3f4b"), // lantai
+    b(0, -0.06, -1.2, 4.7, 0.12, 10.6, "#3a3f4b"), // lantai
     b(0, 0.012, -1.2, 0.88, 0.025, 9.6, "#8c1c3a"), // karpet lorong
-    b(-2.12, 0.95, -1.2, 0.12, 1.9, 10.6, "#f4f1ea"), // kanan cutaway
-    b(-1.1, 1.96, -1.2, 2.2, 0.12, 10.6, "#e8e2d2"), // plafon (clear 1,90 > 1,78)
-    b(0, 0.95, -6.45, 4.3, 1.9, 0.12, "#e8e2d2"), // dinding belakang
+    b(-2.32, 0.95, -1.2, 0.12, 1.9, 10.6, "#f4f1ea"), // kanan cutaway
+    b(-1.2, 1.96, -1.2, 2.4, 0.12, 10.6, "#e8e2d2"), // plafon (clear 1,90 > 1,78)
+    b(0, 0.95, -6.45, 4.7, 1.9, 0.12, "#e8e2d2"), // dinding belakang
     b(0, 1.82, -1.2, 0.5, 0.05, 9.4, "#fff0c8", undefined, true), // lampu kabin
     cy(0, 1.68, -1.2, 0.05, 9.4, "#c9ced8", [Math.PI / 2, 0, 0]), // pegangan lorong
     // dashboard + setir sopir kanan + kaca depan besar dua panel
-    b(0, 0.78, 4.05, 4.2, 0.55, 0.5, "#2c313c"), b(0, 1.08, 4.0, 4.2, 0.08, 0.6, "#3a3f4b"),
+    b(0, 0.78, 4.15, 4.6, 0.55, 0.5, "#2c313c"), b(0, 1.08, 4.1, 4.6, 0.08, 0.6, "#3a3f4b"),
     tr(1.25, 0.92, 3.72, 0.62, "#17171c", [1.15, 0, 0]),
     cy(1.25, 0.78, 3.88, 0.07, 0.4, "#3a3f4b", [Math.PI / 2.6, 0, 0]),
-    b(0, 1.98, 4.28, 4.36, 0.22, 0.14, "#1b7a43"),
-    b(-2.12, 1.0, 4.28, 0.14, 2.0, 0.14, "#1b7a43"), b(2.12, 1.0, 4.28, 0.14, 2.0, 0.14, "#1b7a43"),
-    b(0, 1.45, 4.28, 0.09, 1.05, 0.09, "#1b7a43"),
+    b(0, 1.98, 4.38, 4.76, 0.22, 0.14, "#1b7a43"),
+    b(-2.32, 1.0, 4.38, 0.14, 2.0, 0.14, "#1b7a43"), b(2.32, 1.0, 4.38, 0.14, 2.0, 0.14, "#1b7a43"),
+    b(0, 1.45, 4.38, 0.09, 1.05, 0.09, "#1b7a43"),
     // pintu depan kiri terbuka + tangga turun 3 anak tangga
     b(-2.2, 0.95, 3.35, 0.08, 1.9, 0.95, "#14532d"),
     b(-2.45, -0.28, 3.35, 0.55, 0.09, 0.95, "#8d9096"),
@@ -98,9 +108,9 @@ function BusInterior() {
   ];
   for (let row = 0; row < BUS_ROWS; row++) {
     const z = busSeatZ(row);
-    for (const x of BUS_SEAT_X) prims.push(...seatPrims(x, 0, z, row % 2 ? "#2458c9" : "#1b4fa0"));
+    BUS_SEAT_X.forEach((x, xi) => prims.push(...seatPrims(x, 0, z, row % 2 ? "#2458c9" : "#1b4fa0", 0.72, xi % 2 === 0 ? "L" : "R")));
     // jendela samping tiap baris, sejajar kepala penumpang
-    prims.push(b(-2.17, 1.28, z, 0.05, 0.78, 0.92, "#2c313c"));
+    prims.push(b(-2.29, 1.28, z, 0.05, 0.78, 0.92, "#2c313c"));
   }
   prims.push(...seatPrims(1.25, 0, 3.3, "#3a3f4b", 0.78)); // kursi sopir
   const pax: React.ReactNode[] = [];
@@ -114,9 +124,9 @@ function BusInterior() {
   return (
     <group>
       <Prims list={prims} />
-      {glass(-1.06, 1.45, 4.28, 2.05, 1.02, 0.04)}{glass(1.06, 1.45, 4.28, 2.05, 1.02, 0.04)}
+      {glass(-1.16, 1.45, 4.38, 2.25, 1.02, 0.04)}{glass(1.16, 1.45, 4.38, 2.25, 1.02, 0.04)}
       {Array.from({ length: BUS_ROWS }, (_, row) => (
-        <group key={row}>{glass(-2.19, 1.28, busSeatZ(row), 0.03, 0.68, 0.82)}</group>
+        <group key={row}>{glass(-2.26, 1.28, busSeatZ(row), 0.03, 0.68, 0.82)}</group>
       ))}
       {pax}
       <Passenger seed={999} state={seatedState({ x: 1.25, floorY: 0, z: 3.3 }, "smile", "wheel")}
@@ -169,18 +179,18 @@ function MobilInterior() {
     b(-0.65, 1.92, -0.9, 1.35, 0.12, 2.6, "#a31b24"), // atap cutaway
     b(-1.28, 1.45, -2.15, 0.1, 0.95, 0.14, "#a31b24"), b(1.28, 1.45, -2.15, 0.1, 0.95, 0.14, "#a31b24"),
     b(0, 0.95, -2.28, 2.6, 1.9, 0.12, "#a31b24"),
-    ...seatPrims(0.72, 0, 0.55, "#5e142c", 0.78), ...seatPrims(-0.72, 0, 0.55, "#5e142c", 0.78),
-    ...seatPrims(0.72, 0, -1.05, "#7a1f3d", 0.78), ...seatPrims(-0.72, 0, -1.05, "#7a1f3d", 0.78),
+    ...seatPrims(0.68, 0, 0.55, "#5e142c", 0.78, "R"), ...seatPrims(-0.68, 0, 0.55, "#5e142c", 0.78, "L"),
+    ...seatPrims(0.68, 0, -1.05, "#7a1f3d", 0.78, "R"), ...seatPrims(-0.68, 0, -1.05, "#7a1f3d", 0.78, "L"),
   ];
   return (
     <group>
       <Prims list={prims} />
       {glass(0, 1.5, 2.18, 2.45, 0.95, 0.04, [-0.32, 0, 0])}
       {glass(-1.3, 1.45, -0.4, 0.03, 0.8, 3.2)}
-      <Passenger seed={201} state={seatedState({ x: 0.72, floorY: 0, z: 0.55 }, "smile", "wheel")} />
-      <Passenger seed={208} state={seatedState({ x: -0.72, floorY: 0, z: 0.55 }, "soft")} />
-      <Passenger seed={215} state={seatedState({ x: 0.72, floorY: 0, z: -1.05 }, "grin")} />
-      <Passenger seed={222} state={seatedState({ x: -0.72, floorY: 0, z: -1.05 }, "neutral")} />
+      <Passenger seed={201} state={seatedState({ x: 0.68, floorY: 0, z: 0.55 }, "smile", "wheel")} />
+      <Passenger seed={208} state={seatedState({ x: -0.68, floorY: 0, z: 0.55 }, "soft")} />
+      <Passenger seed={215} state={seatedState({ x: 0.68, floorY: 0, z: -1.05 }, "grin")} />
+      <Passenger seed={222} state={seatedState({ x: -0.68, floorY: 0, z: -1.05 }, "neutral")} />
     </group>
   );
 }
@@ -221,9 +231,10 @@ function Motor() {
   const prims: Prim[] = [
     ...wheel(0, 0.42, 1.08, 0.42), ...wheel(0, 0.42, -0.98, 0.42),
     cy(-0.09, 0.78, 0.82, 0.055, 0.95, "#c9ced8", [0.5, 0, 0]), cy(0.09, 0.78, 0.82, 0.055, 0.95, "#c9ced8", [0.5, 0, 0]), // fork
-    b(0, 0.72, 0.28, 0.42, 0.42, 0.85, "#2458c9"), // tangki
-    sp(0, 0.86, 0.42, 0.44, "#2f6fe0", 0.36, 0.7),
-    b(0, 0.8, -0.32, 0.4, 0.13, 1.15, "#17171c"), // jok panjang (atas 0,865)
+    b(0, 0.62, 0.28, 0.2, 0.32, 0.85, "#2458c9"), // tangki ramping di bawah garis paha
+    sp(0, 0.72, 0.45, 0.26, "#2f6fe0", 0.24, 0.62),
+    b(0, 0.775, 0.02, 0.4, 0.13, 0.95, "#17171c"), // jok pengendara atas 0,84
+    b(0, 0.875, -0.85, 0.38, 0.13, 0.72, "#17171c"), // jok boncengan bertingkat atas 0,94
     b(0, 0.5, -0.05, 0.46, 0.5, 0.9, "#3a3f4b"), // mesin
     cy(0.3, 0.38, -0.55, 0.11, 1.0, "#c9ced8", [Math.PI / 2, 0, 0]), // knalpot
     cy(0, 1.18, 0.52, 0.05, 0.95, "#17171c", [0, 0, Math.PI / 2]), // stang
@@ -233,17 +244,17 @@ function Motor() {
     sp(-0.4, 1.58, 0.5, 0.2, "#bfe6f5", 0.26, 0.05), sp(0.4, 1.58, 0.5, 0.2, "#bfe6f5", 0.26, 0.05), // spion
     sp(0, 0.98, 0.78, 0.34, "#fff0c8", 0.34, 0.16, true), // lampu depan
     b(0, 0.72, -1.32, 0.34, 0.3, 0.08, "#e8413c", undefined, true),
-    b(-0.34, 0.52, 0.07, 0.22, 0.06, 0.34, "#17171c"), b(0.34, 0.52, 0.07, 0.22, 0.06, 0.34, "#17171c"), // pijakan kaki
-    b(-0.34, 0.6, -0.55, 0.2, 0.06, 0.3, "#17171c"), b(0.34, 0.6, -0.55, 0.2, 0.06, 0.3, "#17171c"),
+    b(-0.34, 0.47, 0.07, 0.22, 0.06, 0.34, "#17171c"), b(0.34, 0.47, 0.07, 0.22, 0.06, 0.34, "#17171c"), // pijakan atas 0,50 = sol
+    b(-0.34, 0.58, -0.78, 0.2, 0.06, 0.3, "#17171c"), b(0.34, 0.58, -0.78, 0.2, 0.06, 0.3, "#17171c"), // atas 0,61 = sol boncengan
     cy(0, 0.45, -0.98, 0.06, 0.5, "#3a3f4b", [0, 0, Math.PI / 2]),
   ];
   return (
     <group>
       <Prims list={prims} />
       {glass(0, 1.28, 0.66, 0.62, 0.55, 0.03, [-0.35, 0, 0])}
-      <Passenger seed={301} state={motorState(0, 0.84, "smile", [[1.15, -0.55, 0.25], [1.15, 0.55, 0.25]])}
+      <Passenger seed={301} state={motorState(0, 0.84, "smile", [[1.0, -0.25, 0.45], [1.0, 0.25, 0.45]])}
         uniform={{ top: "#2458c9", bottom: "#25304d", shoe: "#17171c", sleeves: true, hat: "helmet", hatColor: "#e8413c" }} />
-      <Passenger seed={308} state={motorState(-0.62, 0.92, "soft", [[0.9, -0.42, 0.95], [0.9, 0.42, 0.95]])}
+      <Passenger seed={308} state={motorState(-0.85, 0.94, "soft", [[0.9, -0.42, 0.95], [0.9, 0.42, 0.95]])}
         uniform={{ top: "#ff7ba9", bottom: "#8c1c5a", shoe: "#5a1038", sleeves: true, hat: "helmet", hatColor: "#f2a93b" }} />
     </group>
   );
@@ -251,13 +262,13 @@ function Motor() {
 
 /* ================= PESAWAT ================= */
 function PesawatInterior() {
-  const xs = [-2.35, -1.55, -0.75, 0.75, 1.55, 2.35]; // 3 | lorong | 3
+  const xs = [-2.28, -1.5, -0.72, 0.72, 1.5, 2.28]; // 3 | lorong | 3
   const prims: Prim[] = [
     b(0, -0.06, -0.6, 5.7, 0.12, 7.6, "#3a3f4b"),
     b(0, 0.012, -0.6, 0.8, 0.025, 7.2, "#1b2f66"),
     b(-2.82, 1.0, -0.6, 0.12, 2.0, 7.6, "#eef2f7"), // kanan cutaway
-    b(-1.45, 2.06, -0.6, 2.9, 0.12, 7.6, "#e8e2d2"),
-    b(-1.85, 1.78, -0.6, 1.9, 0.42, 7.2, "#d9e2ee"), // bagasi atas kiri
+    b(-1.45, 2.18, -0.6, 2.9, 0.12, 7.6, "#e8e2d2"),
+    b(-1.85, 1.99, -0.6, 1.9, 0.42, 7.2, "#d9e2ee"), // bagasi atas kiri, bawah 1,78 di atas kepala
     b(0, 1.0, 3.15, 5.7, 2.0, 0.14, "#d9e2ee"), // sekat kokpit
     b(0, 0.95, 3.24, 0.85, 1.9, 0.06, "#8aa3bd"), // pintu kokpit
     sp(0.28, 0.95, 3.29, 0.09, "#e3b341"),
@@ -267,18 +278,18 @@ function PesawatInterior() {
   for (let row = 0; row < 4; row++) {
     const z = 1.9 - row * 1.1;
     for (const x of xs) {
-      prims.push(...seatPrims(x, 0, z, "#1b4fa0", 0.7));
+      prims.push(...seatPrims(x, 0, z, "#1b4fa0", 0.7, xs.indexOf(x) % 3 === 0 ? "L" : xs.indexOf(x) % 3 === 2 ? "R" : "none"));
       pax.push(<Passenger key={n} seed={400 + n * 6} state={seatedState({ x, floorY: 0, z }, moods[n % moods.length])} />);
       n++;
     }
-    prims.push(sp(-2.89, 1.32, z, 0.42, "#2c313c", 0.52, 0.05));
+    prims.push(sp(-2.79, 1.32, z, 0.42, "#2c313c", 0.52, 0.05));
   }
   return (
     <group>
       <Prims list={prims} />
       {Array.from({ length: 4 }, (_, row) => (
         <group key={row}>
-          <mesh position={[-2.9, 1.32, 1.9 - row * 1.1]} scale={[0.03, 0.44, 0.34]}><sphereGeometry args={[1, 16, 12]} /><meshBasicMaterial color="#9fd4ee" /></mesh>
+          <mesh position={[-2.77, 1.32, 1.9 - row * 1.1]} scale={[0.03, 0.44, 0.34]}><sphereGeometry args={[1, 16, 12]} /><meshBasicMaterial color="#9fd4ee" /></mesh>
         </group>
       ))}
       {pax}
@@ -325,16 +336,16 @@ function HeliInterior() {
     b(-1.36, 1.0, -0.9, 0.1, 2.0, 1.7, "#f2a93b"), // kanan cutaway
     b(0, 1.0, -1.72, 2.76, 2.0, 0.12, "#e8a13a"),
     cy(0.68, 0.32, 1.02, 0.045, 0.62, "#17171c", [0.25, 0, 0]), sp(0.68, 0.66, 1.1, 0.11, "#e8413c"), // cyclic pilot
-    cy(1.18, 0.3, 0.55, 0.04, 0.7, "#17171c", [Math.PI / 2.3, 0, 0]), // collective
-    ...seatPrims(0.68, 0, 0.45, "#3a3f4b", 0.78), ...seatPrims(-0.68, 0, 0.45, "#3a3f4b", 0.78),
-    ...seatPrims(0.68, 0, -0.95, "#7a4a2b", 0.78), ...seatPrims(-0.68, 0, -0.95, "#7a4a2b", 0.78),
+    cy(1.24, 0.3, 0.15, 0.04, 0.7, "#17171c", [Math.PI / 2.3, 0, 0]), // collective
+    ...seatPrims(0.68, 0, 0.45, "#3a3f4b", 0.78, "L"), ...seatPrims(-0.68, 0, 0.45, "#3a3f4b", 0.78, "L"),
+    ...seatPrims(0.68, 0, -0.95, "#7a4a2b", 0.78, "R"), ...seatPrims(-0.68, 0, -0.95, "#7a4a2b", 0.78, "L"),
   ];
   return (
     <group>
       <Prims list={prims} />
       {glass(-0.68, 1.35, 1.72, 1.3, 1.15, 0.04, [-0.22, 0.18, 0])}
       {glass(0.68, 1.35, 1.72, 1.3, 1.15, 0.04, [-0.22, -0.18, 0])}
-      {glass(-1.38, 1.35, 0.45, 0.03, 1.0, 1.5)}
+      {glass(-1.335, 1.35, 0.45, 0.03, 1.0, 1.5)}
       <Passenger seed={501} state={seatedState({ x: 0.68, floorY: 0, z: 0.45 }, "smile", "stick")}
         uniform={{ top: "#1b2f66", bottom: "#1b2f66", shoe: "#17171c", sleeves: true, hat: "pilot", hatColor: "#1b2f66" }} />
       <Passenger seed={508} state={seatedState({ x: -0.68, floorY: 0, z: 0.45 }, "grin")} />
@@ -377,15 +388,15 @@ export const TRANSPORT_SCENES = [
   "motor-depan", "pesawat-dalam", "pesawat-luar", "heli-dalam", "heli-luar",
 ] as const;
 const CAMS: { pos: V3; look: V3; fov: number }[] = [
-  { pos: [10.5, 3.0, 3.2], look: [0, 0.75, -1.4], fov: 55 },
+  { pos: [7.6, 2.5, 2.0], look: [0, 0.75, -1.4], fov: 55 },
   { pos: [10.5, 5.8, 18.5], look: [0, 1.3, 0], fov: 52 },
   { pos: [6.6, 2.3, 3.0], look: [0, 0.75, -0.2], fov: 52 },
   { pos: [5.6, 3.0, 7.6], look: [0, 1.0, 0], fov: 50 },
   { pos: [6.4, 1.55, 0.35], look: [0, 1.0, 0], fov: 46 },
   { pos: [2.6, 1.7, 6.2], look: [0, 1.05, 0], fov: 48 },
-  { pos: [11, 3.1, 2.6], look: [0, 0.8, -0.6], fov: 55 },
+  { pos: [8.0, 2.6, 1.8], look: [0, 0.8, -0.6], fov: 55 },
   { pos: [12.5, 6.2, 18.5], look: [0, 1.9, -0.5], fov: 54 },
-  { pos: [6.4, 2.2, 3.0], look: [0, 0.8, -0.1], fov: 52 },
+  { pos: [5.0, 1.9, 2.4], look: [0, 0.8, -0.1], fov: 52 },
   { pos: [9.2, 4.8, 14], look: [0, 1.8, -0.8], fov: 54 },
 ];
 function Rig({ i }: { i: number }) {
@@ -399,7 +410,7 @@ function Rig({ i }: { i: number }) {
 }
 export function TransportTest({ t }: { t: number }) {
   const i = Math.min(TRANSPORT_SCENES.length - 1, Math.max(0, Math.floor(t / 4)));
-  const sky = i % 2 === 1 || i === 4 || i === 5 ? "#bfe6f5" : "#2b2f38";
+  const sky = "#87b5d6"; // langit terang semua adegan test, bukan pita hitam
   return (
     <div style={{ position: "fixed", inset: 0, background: sky }}>
       <Canvas flat dpr={[1, 1.6]} gl={{ antialias: true, preserveDrawingBuffer: true }} camera={{ fov: 52, near: 0.1, far: 200, position: [0, 2, 10] }}>
