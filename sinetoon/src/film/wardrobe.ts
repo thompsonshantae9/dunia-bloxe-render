@@ -20,7 +20,7 @@ export function hatPrims(hat: HatType | undefined, color = DARK): Prim[] {
     case "nurse":
       return [b(0, 0.43, 0.1, 0.42, 0.18, 0.2, color), b(0, 0.44, 0.205, 0.12, 0.04, 0.01, "#e8413c"), b(0, 0.44, 0.205, 0.04, 0.12, 0.01, "#e8413c")];
     case "cap":
-      return [sp(0, 0.27, -0.01, 0.84, color, 0.45, 0.84), b(0, 0.3, 0.45, 0.42, 0.035, 0.28, color), sp(0, 0.5, 0, 0.07, color)];
+      return [sp(0, 0.31, -0.02, 0.8, color, 0.42, 0.8), b(0, 0.3, 0.44, 0.4, 0.035, 0.26, color), sp(0, 0.52, -0.02, 0.07, color)];
     case "crown":
       return [cy(0, 0.43, 0, 0.44, 0.12, GOLD), ...[0, 1, 2, 3, 4, 5].map((i) => cn(Math.sin(i * 1.047) * 0.2, 0.55, Math.cos(i * 1.047) * 0.2, 0.1, 0.14, GOLD))];
     case "grad":
