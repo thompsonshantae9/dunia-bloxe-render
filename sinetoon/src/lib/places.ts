@@ -165,6 +165,78 @@ export interface Place {
 const P = (id: string, name: string, icon: string, sign: string, intName: string, ext: Place["ext"], int: Place["int"]): Place => ({ id, name, icon, sign, intName, ext, int });
 const base = (s: Style, r: Rand, o: BuildOpt) => [...ground(s.ground), ...road(), ...building(s, r, o), ...scenery(s, r)];
 
+
+// === Bus merah Manchester (MU MENANG, kimie 2026-12-31): kursi 2x2 per
+// baris anti-tembus seat anchor (dudukan top 0,23, sandaran z-0,27),
+// penumpang baris belakang duduk hadap depan, kaca malam kota. ===
+const busSeat=(x:number,z:number,c:string):Prim[]=>[
+  b(x,0.16,z,0.72,0.14,0.56,c), b(x,0.65,z-0.27,0.72,0.98,0.13,c),
+  b(x,1.2,z-0.27,0.45,0.2,0.12,c),
+  b(x-0.31,0.08,z+0.18,0.09,0.16,0.09,"#2c313c"), b(x+0.31,0.08,z+0.18,0.09,0.16,0.09,"#2c313c"),
+];
+const busPax=(x:number,z:number,skin:string,top:string,hair:string):Prim[]=>[
+  b(x,0.52,z-0.05,0.52,0.62,0.34,top), sp(x,1.12,z-0.02,0.62,skin,0.66,0.58),
+  sp(x,1.3,z-0.08,0.64,hair,0.42,0.6),
+  b(x-0.14,0.28,z+0.24,0.17,0.14,0.42,"#25304d"), b(x+0.14,0.28,z+0.24,0.17,0.14,0.42,"#25304d"),
+  b(x-0.14,0.05,z+0.42,0.17,0.1,0.24,"#17171c"), b(x+0.14,0.05,z+0.42,0.17,0.1,0.24,"#17171c"),
+  sp(x-0.11,1.14,z+0.27,0.07,"#17171c"), sp(x+0.11,1.14,z+0.27,0.07,"#17171c"),
+];
+function busMuInt():Prim[]{
+  const out:Prim[]=[
+    b(0,-0.12,0,40,0.2,30,"#14141a"),
+    b(0,-0.03,-1.6,5.2,0.06,7.6,"#3a3d44"), // lantai bus
+    b(0,0.012,-1.4,0.88,0.025,6.8,"#8c1c3a"), // karpet lorong tengah
+    b(0,1.7,-4.75,5.4,3.6,0.18,"#a31621"), // dinding belakang merah
+    b(-2.62,1.35,-1.6,0.16,2.9,7.4,"#a31621"), b(2.62,1.35,-1.6,0.16,2.9,7.4,"#a31621"),
+    b(0,2.86,-1.6,5.4,0.16,7.6,"#f4ead6"), // plafon
+    b(0,2.74,-1.6,0.55,0.06,6.6,"#fff0c8",undefined,true),
+    cy(0,2.42,-1.4,0.045,6.4,"#c9ced8",[Math.PI/2,0,0]),
+    b(0,2.42,-4.62,3.6,0.52,0.05,"#fff6d8"),
+  ];
+  const skins=["#eabb8f","#c4854f","#8a5a35","#d9a06b"],tops=["#2458c9","#f2a93b","#1f7a8c","#c7278f","#e8413c","#3f7a3a"],hairs=["#17171c","#4a3220","#8a8f98","#e8c873"];
+  let n=0;
+  for(const z of [-1.55,-2.68,-3.81]) for(const x of [-1.62,-0.8,0.8,1.62]){
+    out.push(...busSeat(x,z,z===-1.55?"#b91c2e":"#8c1c3a"));
+    if(z!==-1.55){ out.push(...busPax(x,z,skins[n%4],tops[n%6],hairs[n%4])); n++; }
+  }
+  // jendela samping malam Manchester sejajar tiap baris + lampu kota
+  for(const z of [-1.55,-2.68,-3.81]) for(const sx of [-2.52,2.52]){
+    out.push(b(sx,1.72,z,0.05,1.05,0.95,"#2c313c"),b(sx*0.995,1.72,z,0.03,0.92,0.82,"#27496d",undefined,true));
+    out.push(sp(sx*0.99,1.95,z-0.22,0.09,"#ffd23f",0.09,0.09,true),sp(sx*0.99,1.5,z+0.25,0.07,"#ff5b77",0.07,0.07,true));
+  }
+  for(const x of [-1.7,0,1.7]) out.push(b(x,1.78,-4.63,1.35,1.0,0.04,"#27496d",undefined,true),b(x,1.78,-4.6,0.05,1.0,0.02,"#2c313c"));
+  // gantungan tangan rapi
+  for(const z of [-0.9,-1.9,-2.9]) out.push(b(0,2.28,z,0.05,0.26,0.05,"#2c313c"),tr(0,2.08,z,0.17,"#e8413c"));
+  return out;
+}
+function busMuExt():Prim[]{
+  const out:Prim[]=[b(0,-0.1,0,60,0.2,40,"#2b2f38"),b(0,0.01,1.8,60,0.03,3.4,"#3a3d44"),
+    ...Array.from({length:14},(_,i)=>b(-20+i*3,0.035,1.8,1.2,0.01,0.12,"#f2e9c0"))];
+  // gedung bata Manchester + jendela menyala
+  const r=rng(41);
+  for(const [x,w,h,c] of [[-7.5,5,7,"#6e3b2e"],[-2.5,4.4,5.6,"#7a4433"],[2.2,4.6,6.4,"#5e3428"],[7.6,5,8,"#6e3b2e"]] as [number,number,number,string][]){
+    out.push(b(x,h/2,-8.5,w,h,1.2,c));
+    for(let fy=0;fy<Math.floor(h/1.3);fy++)for(let fx=0;fx<Math.floor(w/1.1);fx++)
+      out.push(b(x-w/2+0.65+fx*1.1,0.9+fy*1.3,-7.86,0.55,0.75,0.04,r()<0.55?"#ffd98a":"#27496d",undefined,r()<0.55));
+  }
+  // menara jam kota kanan
+  out.push(b(5.1,3.6,-7.2,1.5,7.2,1.5,"#8a6a4a"),cn(5.1,7.9,-7.2,1.9,1.6,"#2c313c"),
+    cy(5.1,6.35,-6.42,1.05,0.08,"#fff6d8",[Math.PI/2,0,0],true),
+    b(5.1,6.62,-6.36,0.07,0.5,0.03,"#17171c"),b(5.32,6.35,-6.36,0.42,0.07,0.03,"#17171c"));
+  // bus tingkat merah sisi kamera (belakang aktor)
+  out.push(b(-0.7,1.85,-3.55,7.6,3.1,0.7,"#c1121f"),b(-0.7,3.52,-3.55,7.7,0.28,0.76,"#8c0f18"),
+    b(-0.7,0.48,-3.16,7.6,0.34,0.06,"#f4f1ea"),b(-0.7,2.02,-3.16,7.6,0.16,0.06,"#f4f1ea"));
+  for(const y of [1.35,2.72]) for(let i=0;i<6;i++)
+    out.push(b(-3.85+i*1.24,y,-3.17,1.0,0.82,0.05,"#2c313c"),b(-3.85+i*1.24,y,-3.14,0.88,0.7,0.03,"#bfe6f5",undefined,true));
+  out.push(b(2.55,1.15,-3.14,1.05,1.9,0.05,"#7a0d16"),b(2.55,1.62,-3.11,0.85,0.8,0.03,"#bfe6f5",undefined,true),
+    cy(-4.28,0.95,-3.13,0.34,0.07,"#fff0c8",[Math.PI/2,0,0],true));
+  for(const x of [-3.2,1.9]) out.push(cy(x,0.52,-3.1,1.04,0.24,"#17171c",[Math.PI/2,0,0]),cy(x,0.52,-2.96,0.5,0.05,"#c9ced8",[Math.PI/2,0,0]));
+  // lampu jalan + bendera merah kecil
+  for(const x of [-4.9,4.9]) out.push(cy(x,1.9,-1.4,0.07,3.8,"#2c313c"),sp(x,3.95,-1.4,0.34,"#ffd98a",0.34,0.34,true),
+    b(x+(x<0?0.42:-0.42),3.35,-1.4,0.8,0.5,0.03,"#e8413c"));
+  return out;
+}
+
 export const PLACES: Place[] = [
   P("rumah", "Rumah Sederhana", "🏠", "RUMAH KELUARGA", "Ruang Tamu",
     (s, r) => [...base(s, r, { w: 5.5, h: 2.8, floors: 1, cols: 3, roof: "gable" }), ...prop("tanaman", -2.2, -3.8), ...prop("tanaman", 2.2, -3.8), ...prop("bangku", -3.4, -2.6, 0.3)],
@@ -300,6 +372,8 @@ export const PLACES: Place[] = [
       b(0, 3.92, -0.9, 8.8, 0.16, 5.6, "#e8e2d2"),
       b(-0.55, 3.82, -1.4, 2.2, 0.06, 0.5, "#fff0c8", undefined, true),
         ]),
+  P("busmu", "Bus Merah Manchester", "🚌", "MANCHESTER", "Dalam Bus Merah",
+    () => busMuExt(), () => busMuInt()),
 ];
 
 export const PLACE_INDEX: Record<string, number> = Object.fromEntries(PLACES.map((p, i) => [p.id, i]));
