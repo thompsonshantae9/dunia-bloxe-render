@@ -571,6 +571,58 @@ export function act(verb: string, role: Role, c: ActCtx): CharState {
       if (moving && role !== "T") { s.armL = undefined; s.armR = undefined; }
       break;
     }
+
+    // === MU MENANG TAHUN BARU MERAH (kimie 2026-12-31) Bang Motion:
+    // overlapping mata-kepala-badan (fase sin beda), TANPA bounce/loncat.
+    case "muDudukSorak":
+    case "muDudukManja":
+    case "muDudukMarah":
+    case "muDudukPanik":
+    case "muDudukMenangis":
+    case "muDudukLembut":
+    case "muDudukTertawa":
+    case "muDudukKaget": {
+      const seatX = role === "H" ? -1.62 : role === "P" ? -0.8 : 0.8;
+      s.p = [seatX, -0.12, -1.55]; s.shadowY = 0; s.ry = 0; s.sit = 1;
+      const ov = Math.sin(lt * 2.1 + side) * 0.05, ov2 = Math.sin(lt * 2.1 + side - 0.9) * 0.07;
+      if (verb === "muDudukSorak") { set("grin", [2.55 + ov2, 0.55, 0.35], [2.55 - ov2, 0.55, 0.35]); s.lean = -0.06 + ov; s.headTilt = ov2; }
+      else if (verb === "muDudukManja") { set("soft", [0.7, -0.35, 1.2], [1.12 + ov2, -0.08, 0.58]); s.headTilt = 0.24 + ov; s.lean = 0.09 + ov2 * 0.5; }
+      else if (verb === "muDudukMarah") { set("jealous", [0.25, -0.5, 1.95], [1.55 + wav * 0.1, 0.05, 0.12]); s.lean = 0.16 + ov; s.headTilt = ov2; }
+      else if (verb === "muDudukPanik") { set("panic", [2.05 + wav * 0.22, 0.7, 0.5], [2.05 - wav * 0.22, 0.7, 0.5]); s.lean = -0.07 + ov; }
+      else if (verb === "muDudukMenangis") { set("cry", [1.35, -0.2, 2.15], [1.35, -0.2, 2.15]); s.lean = 0.17 + ov; s.headTilt = ov2; }
+      else if (verb === "muDudukLembut") { set("soft", [0.55, -0.3, 1.15], [0.55, 0.3, 1.15]); s.headTilt = 0.15 + ov; s.lean = 0.05; }
+      else if (verb === "muDudukTertawa") { set("laughbig", [0.45, 0.55, 1.85], [1.25, 0.15, 0.5]); s.lean = -0.08 + ov; s.headTilt = ov2; }
+      else { set("shock", [1.05, 0.75, 1.5], [1.05, 0.75, 1.5]); s.lean = -0.1 + ov; }
+      break;
+    }
+    case "muBerdiriKaget":
+    case "muBerdiriLembut":
+    case "muBerdiriTertawa":
+    case "muBerdiriClap":
+    case "muBerdiriSorak":
+    case "muHpBapak": {
+      s.p = role === "H" ? [-0.95, 0, 0.45] : [0.55, 0, 0.45]; s.ry = role === "H" ? 0.18 : -0.18;
+      const ov = Math.sin(lt * 2.1 + side) * 0.05, ov2 = Math.sin(lt * 2.1 + side - 0.9) * 0.07;
+      if (verb === "muBerdiriKaget") { set("shock", [1.05, -0.35, 1.9], [1.05, 0.35, 1.9]); s.headTilt = 0.14 + ov; }
+      else if (verb === "muBerdiriLembut") { set("soft", [0.95, -0.3, 1.85], [0.95, 0.3, 1.85]); s.headTilt = 0.17 + ov; s.lean = 0.05; }
+      else if (verb === "muBerdiriTertawa") { set("laughbig", [0.45, 0.55, 1.85], [1.3, 0.15, 0.5]); s.lean = -0.08 + ov; s.headTilt = ov2; }
+      else if (verb === "muBerdiriClap") { const o = Math.abs(Math.sin(lt * 5)) * 0.3; set("grin", [1.0, -0.42 - o, 0.85], [1.0, -0.42 - o, 0.85]); s.headTilt = ov; }
+      else if (verb === "muBerdiriSorak") { set("grin", [2.55 + ov2, 0.55, 0.35], [2.55 - ov2, 0.55, 0.35]); s.lean = -0.05 + ov; }
+      else { set("shock", [0.55, -0.3, 1.1], [1.3, -0.05, 0.45]); s.propR = "hpBapak"; s.headTilt = ov; }
+      break;
+    }
+    case "muLamar":
+      s.p = [0.42, -0.34, 0.45]; s.ry = -1.18; s.kneel = 1; s.shadowY = 0;
+      set("soft", [0.55, -0.25, 1.0], [1.3, -0.05, 0.4]);
+      s.lean = 0.08; s.headTilt = 0.1 + Math.sin(lt * 2.1) * 0.04; s.propR = "kotakCincin";
+      break;
+    case "muDilamarKaget":
+    case "muDilamarLembut":
+      s.p = [-0.62, 0, 0.45]; s.ry = 1.18;
+      if (verb === "muDilamarKaget") set("shock", [1.05, -0.35, 1.9], [1.05, 0.35, 1.9]);
+      else set("soft", [0.95, -0.3, 1.85], [0.95, 0.3, 1.85]);
+      s.headTilt = 0.16 + Math.sin(lt * 2.1) * 0.04; s.lean = 0.05;
+      break;
     default:
       if (talking) set("smile", [0.2, 0.2, 0.4], [0.75 + wav * 0.25, 0.2, 1.1]);
   }
@@ -660,6 +712,33 @@ export function camera(kind: string, u: number, hx: number): { pos: V3; look: V3
       return mix(K(0, [3.6, 1.65, 1.4], [-0.55, 1.02, -1.3], 40), K(1, [2.3, 1.62, 3.2], [-0.55, 1.04, -1.3], 39));
     case "akTrackingTurun":
       return mix(K(0, [2.6, 1.8, 6.6], [0.85, 1.0, -0.8], 40), K(1, [0.1, 1.64, 7.0], [-0.3, 0.95, 0.05], 39));
+
+    case "muBerdua":
+      return mix(K(0, [-0.85, 1.66, 2.55], [-1.2, 1.02, -1.35], 40), K(1, [-1.05, 1.62, 2.2], [-1.2, 1.04, -1.4], 39));
+    case "muBertiga":
+      return mix(K(0, [0.4, 1.82, 5.5], [-0.15, 1.02, -1.2], 41), K(1, [0.1, 1.78, 5.15], [-0.15, 1.04, -1.25], 40));
+    case "muDepanH":
+      return mix(K(0, [-1.35, 1.58, 1.35], [-1.62, 1.0, -1.35], 38), K(1, [-1.48, 1.55, 1.05], [-1.62, 1.02, -1.4], 37));
+    case "muDepanP":
+      return mix(K(0, [-0.52, 1.58, 1.35], [-0.8, 1.0, -1.35], 38), K(1, [-0.65, 1.55, 1.05], [-0.8, 1.02, -1.4], 37));
+    case "muCloseH":
+      return mix(K(0, [-1.36, 1.64, 1.0], [-1.62, 1.26, -1.42], 37), K(1, [-1.47, 1.62, 0.72], [-1.62, 1.28, -1.44], 36));
+    case "muCloseP":
+      return mix(K(0, [-0.54, 1.64, 1.0], [-0.8, 1.26, -1.42], 37), K(1, [-0.65, 1.62, 0.72], [-0.8, 1.28, -1.44], 36));
+    case "muDrone":
+      return mix(K(0, [0, 9.5, 13.5], [0, 1.2, -2.2], 44), K(1, [-0.2, 1.95, 5.6], [-0.2, 1.05, 0.1], 40));
+    case "muApi":
+      return mix(K(0, [0.4, 3.1, 9.8], [0, 2.9, -2.4], 43), K(1, [-0.3, 2.8, 8.6], [0, 2.75, -2.2], 42));
+    case "muPasangan":
+      return mix(K(0, [0.15, 1.8, 5.4], [-0.2, 1.12, 0.2], 40), K(1, [-0.15, 1.74, 4.8], [-0.2, 1.14, 0.25], 39));
+    case "muLamarP":
+      return mix(K(0, [-0.1, 1.58, 4.7], [-0.1, 0.98, 0.45], 39), K(1, [0.1, 1.5, 3.95], [0.08, 0.95, 0.45], 38));
+    case "muLamarH":
+      return mix(K(0, [-0.15, 1.6, 4.7], [-0.15, 1.04, 0.45], 39), K(1, [-0.35, 1.54, 3.95], [-0.32, 1.07, 0.45], 38));
+    case "muDepanBerdiriH":
+      return mix(K(0, [-0.7, 1.66, 4.1], [-0.95, 1.12, 0.4], 38), K(1, [-0.84, 1.62, 3.6], [-0.95, 1.14, 0.42], 37));
+    case "muDepanBerdiriP":
+      return mix(K(0, [0.8, 1.66, 4.1], [0.55, 1.12, 0.4], 38), K(1, [0.66, 1.62, 3.6], [0.55, 1.14, 0.42], 37));
     default:
       return mix(K(0, [1.8, 2.3, 7.4], [0, 1.1, -0.6], 42), K(1, [-0.8, 1.9, 6.2], [0, 1.1, -0.4], 40));
   }
