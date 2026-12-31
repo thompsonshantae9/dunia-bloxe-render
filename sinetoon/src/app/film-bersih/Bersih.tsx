@@ -265,9 +265,51 @@ function angkotStory(): Story {
   };
 }
 
+
+// custom=mu: film "MU MENANG, TAHUN BARU MERAH!" dialog ACC kimie 2026-12-31,
+// 15 shot x 4,8 dtk, bus merah Manchester kursi 2x2 anti-tembus lalu luar
+// bus kembang api perisai merah trisula, Bang Motion overlapping ekspresi,
+// kamera dracin depan full body/close-up, tanpa loncat, suara situasi.
+function muStory(): Story {
+  const base = makeStory(95);
+  const bus = PLACE_INDEX["busmu"];
+  const sari: Look = { gender: "w", body: 0, skin: "#eabb8f", hair: 98, outfit: { top: "#ff7ba9", bottom: "#c7278f", shoe: "#5a1038", skirt: true } };
+  const rian: Look = { gender: "p", body: 2, skin: "#c4854f", hair: 1, outfit: { top: "#c1121f", bottom: "#25304d", shoe: "#17171c", sleeves: true } };
+  const penumpang: Look = { gender: "w", body: 0, skin: "#d9a06b", hair: 219, outfit: { top: "#f2a93b", bottom: "#2b5ea7", shoe: "#f4f1ea", skirt: true } };
+  const sc = (cam: string, acts: Record<Role, string>, lines: Line[], interior = true): Scene =>
+    ({ place: bus, interior, cam, acts, lines, lineAtSec: [0.45], looks: { H: sari, P: rian, T: penumpang } });
+  return {
+    ...base,
+    title: "MU Menang, Tahun Baru Merah!",
+    style: 7,
+    time: 3,
+    sceneLen: 4.8,
+    names: { H: "Sari", P: "Rian", T: "Penumpang" },
+    roles: { H: "Pacar", P: "Fans MU", T: "Penumpang" },
+    looks: { H: sari, P: rian, T: penumpang },
+    scenes: [
+      sc("muBertiga", { H: "muDudukManja", P: "muDudukSorak", T: "muDudukTertawa" }, [N("Malam Tahun Baru di Manchester, MU menang!")]),
+      sc("muDepanP", { H: "muDudukKaget", P: "muDudukSorak", T: "hidden" }, [RIAN("GOOOL! MU MENANG!")]),
+      sc("muBerdua", { H: "muDudukManja", P: "muDudukLembut", T: "hidden" }, [SARI("Rian, lihat aku dong, jangan bola terus...")]),
+      sc("muDepanP", { H: "muDudukManja", P: "muDudukSorak", T: "hidden" }, [RIAN("Sebentar, ini menit terakhir!")]),
+      sc("muCloseH", { H: "muDudukMarah", P: "muDudukKaget", T: "hidden" }, [SARI("Kamu lebih sayang MU daripada aku?!")]),
+      sc("muBertiga", { H: "muDudukMarah", P: "muDudukPanik", T: "muDudukTertawa" }, [N("Semua penumpang tertawa!")]),
+      sc("muDepanP", { H: "muDudukMarah", P: "muDudukPanik", T: "hidden" }, [RIAN("Sari, jangan marah...")]),
+      sc("muCloseH", { H: "muDudukMenangis", P: "muDudukLembut", T: "hidden" }, [SARI("Tahun baru aku dicueki...")]),
+      sc("muDrone", { H: "muBerdiriKaget", P: "muBerdiriSorak", T: "hidden" }, [N("Jam menunjukkan pukul dua belas!")], false),
+      sc("muApi", { H: "muBerdiriKaget", P: "muBerdiriSorak", T: "hidden" }, [SARI("Kembang api merah menyala!")], false),
+      sc("muLamarP", { H: "muDilamarKaget", P: "muLamar", T: "hidden" }, [RIAN("MU menang di lapangan, kamu menang di hatiku.")], false),
+      sc("muLamarH", { H: "muDilamarLembut", P: "muLamar", T: "hidden" }, [SARI("Rian, kamu melamarku?")], false),
+      sc("muLamarP", { H: "muDilamarLembut", P: "muLamar", T: "hidden" }, [RIAN("Maukah kamu jadi istriku?")], false),
+      sc("muPasangan", { H: "muBerdiriTertawa", P: "muBerdiriClap", T: "hidden" }, [SARI("Iya! Tahun baru, hidup baru!")], false),
+      sc("muPasangan", { H: "muBerdiriLembut", P: "muHpBapak", T: "hidden" }, [BAPAK("MU menang, tapi restu tetap dari Bapak!")], false),
+    ],
+  };
+}
+
 export default function Bersih({ storyId, t, style, time, grade, pull = 0.45, custom }: { storyId: number; t: number; style: number | null; time: number | null; grade: boolean; pull?: number; custom?: string }) {
   if (custom === "transportasi") return <TransportTest t={t} />;
-  const story = useMemo(() => (custom === "selingkuh" ? selingkuhStory() : custom === "putus" ? putusStory() : custom === "dipecat" ? dipecatStory() : custom === "hotel" ? hotelStory() : custom === "ekspresi" ? ekspresiStory() : custom === "angkot" ? angkotStory() : makeStory(storyId)), [storyId, custom]);
+  const story = useMemo(() => (custom === "selingkuh" ? selingkuhStory() : custom === "putus" ? putusStory() : custom === "dipecat" ? dipecatStory() : custom === "hotel" ? hotelStory() : custom === "ekspresi" ? ekspresiStory() : custom === "angkot" ? angkotStory() : custom === "mu" ? muStory() : makeStory(storyId)), [storyId, custom]);
   const clock = useRef<Clock>({ time: t, playing: false, seeked: true }).current;
   clock.time = t;
   if (typeof window !== "undefined") (window as unknown as { __setT: (v: number) => void }).__setT = (v: number) => { clock.time = v; clock.seeked = true; };
