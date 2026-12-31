@@ -35,7 +35,7 @@ const MOODS: Record<Mood, { lid: number; browY: number; browRot: number; smile: 
   cry: { lid: 0.42, browY: 0.05, browRot: -0.5, smile: -0.85, open: 0.45, pupil: 1.25, tear: 1 },
   jealous: { lid: 0.38, browY: -0.02, browRot: 0.3, smile: -0.45, open: 0.08, pupil: 0.85, pupilX: 0.035, blush: 0.5 },
   panic: { lid: -0.18, browY: 0.09, browRot: -0.35, smile: -0.5, open: 0.85, pupil: 0.5 },
-  soft: { lid: 0.35, browY: 0.03, browRot: -0.15, smile: 0.55, open: 0.05, pupil: 1.2, blush: 0.75 },
+  soft: { lid: 0.22, browY: 0.03, browRot: -0.15, smile: 0.62, open: 0.05, pupil: 1.12, blush: 0.75 },
   laughbig: { lid: 0.55, browY: 0.04, browRot: -0.1, smile: 1, open: 0.8, pupil: 1, blush: 0.45 },
 };
 
@@ -117,6 +117,18 @@ const heldPrims = (name: string) => EXTRA_HELD[name]?.() ?? HANDHELD[name]?.make
 
 const damp = (cur: number, tgt: number, k: number) => cur + (tgt - cur) * k;
 
+/**
+ * Spring follow-through (Bang Motion): tiap kanal punya kekakuan + redaman
+ * sendiri, jadi mata mendahului kepala, kepala mendahului badan, tangan dan
+ * rambut menyusul dengan overshoot lalu settle. Diintegrasikan dari waktu
+ * cerita (bukan dt layar) supaya render frame per frame deterministik.
+ */
+interface SpringCur {
+  lid: number; browY: number; browRot: number; smile: number; open: number; pupil: number;
+  aL: number[]; aR: number[]; yaw: number; pitch: number; sit: number; lie: number;
+  lean: number; headTilt: number; tear: number; blush: number; curlL: number; curlR: number;
+}
+
 
 function TextPlane({ w, h, pos, rot, draw }: { w: number; h: number; pos: [number, number, number]; rot?: [number, number, number]; draw: (c: CanvasRenderingContext2D, W: number, H: number) => void }) {
   const tex = useMemo(() => canvasTex(512, Math.round((512 * h) / w), (c) => draw(c, 512, Math.round((512 * h) / w))), [w, h]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -180,7 +192,14 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
   const shadow = useRef<THREE.Mesh>(null!);
   const light = useRef<THREE.PointLight>(null);
   const hands = useRef<Record<string, THREE.Group | null>>({});
-  const cur = useRef({ lid: 0.1, browY: 0, browRot: 0, smile: 0, open: 0, pupil: 1, aL: [0, 0.1, 0.1], aR: [0, 0.1, 0.1], yaw: 0, pitch: 0, sit: 0, lie: 0, lean: 0 });
+  const torsoG = useRef<THREE.Group>(null!);
+  const hairG = useRef<THREE.Group>(null!);
+  const ankleLG = useRef<THREE.Group>(null!);
+  const ankleRG = useRef<THREE.Group>(null!);
+  const fingerRefs = useRef<Record<string, THREE.Group | null>>({});
+  const cur = useRef<SpringCur>({ lid: 0.1, browY: 0, browRot: 0, smile: 0, open: 0, pupil: 1, aL: [0.15, 0.15, 0.3], aR: [0.15, 0.15, 0.3], yaw: 0, pitch: 0, sit: 0, lie: 0, lean: 0, headTilt: 0, tear: 0, blush: 0.28, curlL: 0.35, curlR: 0.35 });
+  const vel = useRef<Record<string, number>>({});
+  const prevT = useRef<number | null>(null);
 
   const o = look.outfit;
   const body = BODIES[look.body] ?? BODIES[0];
@@ -229,51 +248,12 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
     g.visible = true;
     shadow.current.visible = true;
     const t = f.t;
-    const k = f.snap ? 1 : 1 - Math.exp(-dt * 13);
     const c = cur.current;
-
-    g.position.set(s.p[0], s.p[1], s.p[2]);
-    g.rotation.y = s.ry;
-    const sc = s.scale ?? 1;
-    g.scale.set(sc * body.w, sc * body.h, sc * body.w);
-    shadow.current.position.set(s.p[0], (s.shadowY ?? s.p[1]) + 0.015, s.p[2]);
-    shadow.current.scale.setScalar(sc * body.w);
-
+    const mood = MOODS[s.mood ?? "neutral"];
     const walk = s.walk ?? 0;
     const ph = t * (walk > 1 ? 12 : 8.6) + seed;
-    c.sit = damp(c.sit, s.sit ?? 0, k);
-    c.lie = damp(c.lie, s.lie ?? 0, k);
-    c.lean = damp(c.lean, s.lean ?? 0, k);
-    lieG.current.rotation.x = -Math.PI * 0.5 * c.lie;
-    lieG.current.position.y = c.lie * 0.3;
-    bodyG.current.position.y = -c.sit * 0.1 + Math.abs(Math.sin(ph)) * 0.05 * walk + (s.bounce ?? 0) * Math.abs(Math.sin(t * 9 + seed)) * 0.16;
-    bodyG.current.rotation.x = c.lean + Math.sin(t * 1.7 + seed) * 0.012;
-    bodyG.current.rotation.z = Math.sin(ph) * 0.045 * walk;
-
-    const sw = Math.sin(ph) * 0.7 * walk;
-    const kneel = s.kneel ?? 0;
-    const hipSit = s.hipPitch ?? Math.PI * 0.5;
-    const kneeSit = s.kneeBend ?? Math.PI * 0.5;
-    // berlutut melamar: lutut kiri di lantai (paha tegak, betis ke belakang
-    // rata lantai), kaki kanan menapak di depan, badan tetap tegak.
-    hipLG.current.rotation.x = sw - hipSit * c.sit * (1 - kneel) - 0.12 * kneel;
-    hipRG.current.rotation.x = -sw - hipSit * c.sit * (1 - kneel) - 1.35 * kneel;
-    kneeLG.current.rotation.x = Math.max(0, -Math.sin(ph + 0.6)) * 0.9 * walk + kneeSit * c.sit * (1 - kneel) + 1.45 * kneel;
-    kneeRG.current.rotation.x = Math.max(0, Math.sin(ph + 0.6)) * 0.9 * walk + kneeSit * c.sit * (1 - kneel) + 1.35 * kneel;
-    hipLG.current.rotation.z = (s.legSpread ?? 0) + 0.1 * kneel;
-    hipRG.current.rotation.z = -(s.legSpread ?? 0) - 0.1 * kneel;
-
-    const aL = s.armL ?? [Math.sin(ph + Math.PI) * 0.65 * walk, 0.12 + Math.sin(t * 1.4 + seed) * 0.03, 0.15 + walk * 0.4];
-    const aR = s.armR ?? [Math.sin(ph) * 0.65 * walk, 0.12 + Math.sin(t * 1.4 + seed) * 0.03, 0.15 + walk * 0.4];
-    for (let i = 0; i < 3; i++) {
-      c.aL[i] = damp(c.aL[i], aL[i], k);
-      c.aR[i] = damp(c.aR[i], aR[i], k);
-    }
-    armLG.current.rotation.set(-c.aL[0], s.armYawL ?? 0, c.aL[1]);
-    armRG.current.rotation.set(-c.aR[0], s.armYawR ?? 0, -c.aR[1]);
-    elbLG.current.rotation.x = -c.aL[2];
-    elbRG.current.rotation.x = -c.aR[2];
-
+    const aL = s.armL ?? [Math.sin(ph + Math.PI) * 0.8 * walk, 0.12, 0.3 + Math.max(0, -Math.sin(ph)) * 0.45 * walk];
+    const aR = s.armR ?? [Math.sin(ph) * 0.8 * walk, 0.12, 0.3 + Math.max(0, Math.sin(ph)) * 0.45 * walk];
     let yaw = 0;
     let pitch = 0;
     if (s.look) {
@@ -284,23 +264,150 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
       const si = Math.sin(s.ry);
       const lx = co * dx - si * dz;
       const lz = si * dx + co * dz;
-      yaw = THREE.MathUtils.clamp(Math.atan2(lx, lz), -1.1, 1.1);
+      yaw = THREE.MathUtils.clamp(Math.atan2(lx, lz), -0.6, 0.6); // wajah tetap terbaca depan dracin, bukan profil penuh
       pitch = THREE.MathUtils.clamp(Math.atan2(dy, Math.hypot(lx, lz)), -0.5, 0.5);
     }
-    c.yaw = damp(c.yaw, yaw, k);
-    c.pitch = damp(c.pitch, pitch, k);
-    headG.current.rotation.set(-c.pitch + Math.sin(t * 1.3 + seed) * 0.015, c.yaw, (s.headTilt ?? 0) + Math.sin(t * 0.9 + seed) * 0.012);
+    // spring dari waktu cerita: urutan frame render sama = hasil sama
+    const dtStory = prevT.current === null ? 0 : t - prevT.current;
+    prevT.current = t;
+    const jump = dtStory < 0 || dtStory > 0.6;
+    if (f.snap) {
+      // awal shot: mulai dari pose istirahat, spring + envelope choreo
+      // membuat ancang-ancang -> overshoot -> settle, bukan pose beku
+      c.aL = [0.15, 0.15, 0.3]; c.aR = [0.15, 0.15, 0.3];
+      c.lean = 0; c.headTilt = 0; c.yaw = 0; c.pitch = 0;
+      c.lid = 0.12; c.browY = 0; c.browRot = 0; c.smile = 0.15; c.open = 0; c.pupil = 1;
+      c.sit = s.sit ?? 0; c.lie = s.lie ?? 0;
+      vel.current = {};
+    } else if (jump) {
+      c.aL = [...aL]; c.aR = [...aR];
+      c.lean = s.lean ?? 0; c.headTilt = s.headTilt ?? 0; c.yaw = yaw; c.pitch = pitch;
+      c.lid = mood.lid; c.browY = mood.browY; c.browRot = mood.browRot;
+      c.smile = mood.smile; c.open = mood.open; c.pupil = mood.pupil;
+      c.sit = s.sit ?? 0; c.lie = s.lie ?? 0; c.tear = mood.tear ?? 0; c.blush = mood.blush ?? 0.28;
+      vel.current = {};
+    }
+    const sdt = f.snap || jump ? 0 : Math.min(Math.max(dtStory, 0), 0.1);
+    const spring = (key: string, curV: number, tgt: number, stiff: number, zeta: number): number => {
+      if (sdt <= 0) return curV;
+      let x = curV;
+      let v = vel.current[key] ?? 0;
+      const n = 4;
+      const h = sdt / n;
+      for (let i = 0; i < n; i++) {
+        v += (stiff * (tgt - x) - 2 * zeta * Math.sqrt(stiff) * v) * h;
+        x += v * h;
+      }
+      vel.current[key] = v;
+      return x;
+    };
+    // kanal beda kecepatan: alis/mata cepat, kepala sedang, badan lambat
+    c.lid = spring("lid", c.lid, mood.lid, 240, 0.72);
+    c.browY = spring("browY", c.browY, mood.browY, 170, 0.5);
+    c.browRot = spring("browRot", c.browRot, mood.browRot, 170, 0.5);
+    c.smile = spring("smile", c.smile, mood.smile, 130, 0.58);
+    c.open = spring("open", c.open, mood.open, 150, 0.6);
+    c.pupil = spring("pupil", c.pupil, mood.pupil, 210, 0.65);
+    c.tear = spring("tear", c.tear, mood.tear ?? 0, 60, 0.9);
+    c.blush = spring("blush", c.blush, mood.blush ?? 0.28, 45, 0.9);
+    c.yaw = spring("yaw", c.yaw, yaw, 95, 0.55);
+    c.pitch = spring("pitch", c.pitch, pitch, 95, 0.55);
+    c.headTilt = spring("headTilt", c.headTilt, s.headTilt ?? 0, 80, 0.52);
+    c.lean = spring("lean", c.lean, s.lean ?? 0, 58, 0.6);
+    c.sit = spring("sit", c.sit, s.sit ?? 0, 70, 0.8);
+    c.lie = spring("lie", c.lie, s.lie ?? 0, 50, 0.8);
+    for (let i = 0; i < 3; i++) {
+      c.aL[i] = spring("aL" + i, c.aL[i], aL[i], walk ? 160 : 72, walk ? 0.85 : 0.5);
+      c.aR[i] = spring("aR" + i, c.aR[i], aR[i], walk ? 160 : 72, walk ? 0.85 : 0.5);
+    }
 
-    const mood = MOODS[s.mood ?? "neutral"];
-    const talkAmt = f.talking ? (0.18 + 0.8 * Math.abs(Math.sin(t * 12.5) * Math.sin(t * 5.1 + 0.6))) * (1 - Math.abs(mood.smile) * 0.45) : 0;
+    g.position.set(s.p[0], s.p[1], s.p[2]);
+    g.rotation.y = s.ry;
+    const sc = s.scale ?? 1;
+    g.scale.set(sc * body.w, sc * body.h, sc * body.w);
+    shadow.current.position.set(s.p[0], (s.shadowY ?? s.p[1]) + 0.015, s.p[2]);
+    shadow.current.scale.setScalar(sc * body.w);
+
+    // napas: dada mengembang, bahu naik, kepala menyusul (fase beda)
+    const breath = Math.sin(t * 1.85 + seed * 1.7);
+    if (torsoG.current) torsoG.current.scale.set(1 + breath * 0.018, 1 + breath * 0.01, 1 + breath * 0.032);
+    const shrug = breath * 0.014 + (s.gesture ?? 0) * 0.02;
+    armLG.current.position.y = 0.97 + shrug;
+    armRG.current.position.y = 0.97 + shrug * 0.85;
+
+    lieG.current.rotation.x = -Math.PI * 0.5 * c.lie;
+    lieG.current.position.y = c.lie * 0.3;
+    // bounce lama = loncat; sekarang squash tawa/sorak, kaki tetap di tanah
+    const bouncePulse = (s.bounce ?? 0) * Math.abs(Math.sin(t * 7.2 + seed));
+    bodyG.current.scale.y = 1 - bouncePulse * 0.032;
+    bodyG.current.position.y = -c.sit * 0.1 + walk * (0.028 * Math.sin(ph * 2) - 0.012) + bouncePulse * 0.018;
+    bodyG.current.rotation.x = c.lean + breath * 0.008;
+    // pinggul: pindah berat + goyang jalan, poros di tanah kaki tidak geser
+    bodyG.current.rotation.z = (s.sway ?? 0) * 0.03 + Math.sin(ph) * 0.055 * walk;
+
+    const sw = Math.sin(ph) * 0.75 * walk;
+    const kneel = s.kneel ?? 0;
+    const hipSit = s.hipPitch ?? Math.PI * 0.5;
+    const kneeSit = s.kneeBend ?? Math.PI * 0.5;
+    // berlutut melamar: lutut kiri di lantai (paha tegak, betis ke belakang
+    // rata lantai), kaki kanan menapak di depan, badan tetap tegak.
+    hipLG.current.rotation.x = sw - hipSit * c.sit * (1 - kneel) - 0.12 * kneel;
+    hipRG.current.rotation.x = -sw - hipSit * c.sit * (1 - kneel) - 1.4 * kneel;
+    kneeLG.current.rotation.x = Math.pow(Math.max(0, Math.sin(ph - 0.7)), 1.4) * 1.05 * walk + kneeSit * c.sit * (1 - kneel) + 1.45 * kneel;
+    kneeRG.current.rotation.x = Math.pow(Math.max(0, Math.sin(ph + Math.PI - 0.7)), 1.4) * 1.05 * walk + kneeSit * c.sit * (1 - kneel) + 1.4 * kneel;
+    hipLG.current.rotation.z = (s.legSpread ?? 0) + 0.1 * kneel;
+    hipRG.current.rotation.z = -(s.legSpread ?? 0) - 0.1 * kneel;
+    if (ankleLG.current) ankleLG.current.rotation.x = Math.sin(ph + 0.55) * 0.38 * walk;
+    if (ankleRG.current) ankleRG.current.rotation.x = Math.sin(ph + Math.PI + 0.55) * 0.38 * walk;
+
+    armLG.current.rotation.set(-c.aL[0], s.armYawL ?? 0, c.aL[1]);
+    armRG.current.rotation.set(-c.aR[0], s.armYawR ?? 0, -c.aR[1]);
+    elbLG.current.rotation.x = -c.aL[2];
+    elbRG.current.rotation.x = -c.aR[2];
+
+    // jari lima: pose tangan mengikuti situasi, curl menyusul lengan
+    const poseCurl = (hasProp: boolean): number => {
+      if (hasProp) return 0.85;
+      switch (s.handPose) {
+        case "fist": return 1;
+        case "flat": return 0.04;
+        case "open": return 0.05 + (s.gesture ?? 0) * 0.22;
+        case "point": return 0.55;
+        case "grip": return 0.4;
+        default: return 0.28 + breath * 0.05;
+      }
+    };
+    c.curlL = spring("curlL", c.curlL, poseCurl(!!s.propL), 90, 0.55);
+    c.curlR = spring("curlR", c.curlR, poseCurl(!!s.propR), 90, 0.55);
+    for (const [sd, curl] of [[1, c.curlL], [-1, c.curlR]] as const) {
+      for (let i = 0; i < 5; i++) {
+        const fg = fingerRefs.current[sd + ":" + i];
+        if (!fg) continue;
+        const isIndex = i === 0;
+        const cc = s.handPose === "point" && !(sd === 1 ? s.propL : s.propR) ? (isIndex ? 0.05 : i === 4 ? 0.6 : 0.95) : curl;
+        fg.rotation.x = -cc * (i === 4 ? 0.9 : 1.12) + Math.sin(t * 2.1 + seed + i * 0.7) * 0.03;
+      }
+    }
+
+    headG.current.rotation.set(
+      -c.pitch + (s.headNod ?? 0) + Math.sin(t * 1.85 + seed * 1.7 - 0.85) * 0.012,
+      c.yaw,
+      c.headTilt,
+    );
+    headG.current.position.y = 1.38 + breath * 0.008;
+    // rambut menyusul kepala (follow-through), hijab hampir tidak bergerak
+    if (hairG.current) {
+      const hairAmt = hair.style.hijab ? 0.25 : 1;
+      hairG.current.rotation.z = (-((s.headTilt ?? 0) - c.headTilt) * 0.85 + Math.sin(t * 2.2 + seed - 1.3) * 0.028 - (s.sway ?? 0) * 0.03) * hairAmt;
+      hairG.current.rotation.x = (((s.lean ?? 0) - c.lean) * 0.6 + Math.sin(ph - 1.1) * 0.05 * walk) * hairAmt;
+    }
+
+    const talkAmt = f.talking ? (0.16 + 0.84 * Math.abs(Math.sin(t * 12.5) * Math.sin(t * 5.1 + 0.6) * Math.sin(t * 2.3 + 1.2))) * (1 - Math.abs(mood.smile) * 0.45) : 0;
     const bp = (t + seed * 0.9) % 3.9;
-    const blink = bp < 0.16 ? Math.sin((bp / 0.16) * Math.PI) : 0;
-    c.lid = damp(c.lid, mood.lid, k);
-    c.browY = damp(c.browY, mood.browY, k);
-    c.browRot = damp(c.browRot, mood.browRot, k);
-    c.smile = damp(c.smile, mood.smile, k);
-    c.open = damp(c.open, mood.open, k);
-    c.pupil = damp(c.pupil, mood.pupil, k);
+    const blink1 = bp < 0.16 ? Math.sin((bp / 0.16) * Math.PI) : 0;
+    const bp2 = bp - 0.3;
+    const blink2 = seed % 2 === 1 && bp2 > 0 && bp2 < 0.14 ? Math.sin((bp2 / 0.14) * Math.PI) * 0.9 : 0;
+    const blink = Math.max(blink1, blink2);
 
     const lid = Math.min(1, Math.max(-0.2, Math.max(c.lid, blink)));
     const lidAng = Math.asin(THREE.MathUtils.clamp(1 - 2 * lid, -1, 1));
@@ -310,18 +417,19 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
     }
     for (const p of [pupL.current, pupR.current]) {
       p.scale.setScalar(c.pupil);
-      p.position.x = Math.sin(t * 0.8 + seed) * 0.008 + c.yaw * 0.02 + (mood.pupilX ?? 0);
-      p.position.y = c.pitch * 0.03;
+      // mata mendahului kepala: pupil ke target duluan, kepala menyusul spring
+      p.position.x = Math.sin(t * 0.8 + seed) * 0.006 + yaw * 0.042 + (mood.pupilX ?? 0);
+      p.position.y = pitch * 0.035;
     }
-    const tearAmt = mood.tear ?? 0;
+    const tearAmt = c.tear;
     for (const [tr2, sd] of [[tearL.current, 1], [tearR.current, -1]] as const) {
       if (!tr2) continue;
       const flow = (t * 0.9 + seed + (sd > 0 ? 0 : 0.45)) % 1;
-      tr2.visible = tearAmt > 0;
+      tr2.visible = tearAmt > 0.25;
       tr2.scale.set(0.035, 0.05 + flow * 0.16, 0.02);
       tr2.position.set(sd * eyeX, -0.06 - flow * 0.14, 0.36);
     }
-    if (m.blush) m.blush.opacity = mood.blush ?? 0.28;
+    if (m.blush) m.blush.opacity = Math.max(0, Math.min(0.85, c.blush));
     for (const [br, side] of [[browL.current, 1], [browR.current, -1]] as const) {
       br.position.y = 0.16 + c.browY;
       br.rotation.z = side * c.browRot;
@@ -332,7 +440,7 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
     mouthOpen.current.visible = showOpen;
     mouthOpen.current.scale.set(0.05 + 0.04 * openAmt + Math.max(0, sm) * 0.04, 0.012 + openAmt * 0.075, 0.02);
     mouthOpen.current.position.y = -0.2 - openAmt * 0.03;
-    teeth.current.visible = showOpen && sm > 0.55;
+    teeth.current.visible = showOpen && sm > 0.8;
     teeth.current.scale.set(0.074 * (0.8 + sm * 0.3), 0.022, 0.02);
     teeth.current.position.set(0, -0.203 + 0.02 * openAmt, 0.002);
     mouthCurve.current.visible = !showOpen || Math.abs(sm) > 0.1;
@@ -342,7 +450,12 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
 
     for (const [key, gr] of Object.entries(hands.current)) {
       const [side, name] = key.split(":");
-      if (gr) gr.visible = (side === "R" ? s.propR : s.propL) === name;
+      if (!gr) continue;
+      gr.visible = (side === "R" ? s.propR : s.propL) === name;
+      // prop tegak menghadap kamera di semua sudut lengan: lawan rotasi
+      // bahu+siku supaya amplop/HP/kartu tidak datar menembus badan/lantai
+      const a = side === "R" ? c.aR : c.aL;
+      gr.rotation.x = THREE.MathUtils.clamp(a[0] + a[2] - Math.PI / 2, -0.95, 0.6);
     }
     if (light.current) light.current.intensity = s.propR === "lantern" || s.propL === "lantern" ? 3.5 + Math.sin(t * 9) * 0.25 : 0;
   });
@@ -356,14 +469,27 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
       <group ref={side === 1 ? elbLG : elbRG} position={[0, -0.3, 0]}>
         <Part shape="capsule" a={[0.067, 0.12]} m={m.fore} pos={[0, -0.12, 0]} t={0.013} />
         <group position={[0, -0.27, 0]}>
-          <Part shape="sphere" a={[0.075, 14, 10]} m={m.skin} t={0.013} />
+          {/* telapak + lima jari (Bang Motion): jari menekuk sesuai pose,
+              jempol di sisi dalam, tidak ada bola tangan lagi */}
+          <Part shape="sphere" a={[0.072, 14, 10]} m={m.skin} scale={[0.88, 1.08, 0.5]} t={0.013} />
+          {[-0.048, -0.016, 0.016, 0.048].map((fx, i) => {
+            const len = [0.085, 0.102, 0.095, 0.074][i];
+            return (
+              <group key={i} ref={(el) => void (fingerRefs.current[side + ":" + i] = el)} position={[fx, -0.062, 0.012]}>
+                <Part shape="capsule" a={[i === 3 ? 0.0135 : 0.0155, len * 0.62]} m={m.skin} pos={[0, -len / 2, 0]} t={0.008} />
+              </group>
+            );
+          })}
+          <group ref={(el) => void (fingerRefs.current[side + ":4"] = el)} position={[-side * 0.06, -0.015, 0.025]} rotation={[0, 0, side * 0.65]}>
+            <Part shape="capsule" a={[0.017, 0.045]} m={m.skin} pos={[0, -0.04, 0]} t={0.008} />
+          </group>
           {held.map((name) => {
             const id = (side === 1 ? "L:" : "R:") + name;
             return (
               <group key={id} visible={false} ref={(el) => void (hands.current[id] = el)}>
                 <Prims list={heldPrims(name)} />
-                {name === "surat" && <TextPlane w={0.6} h={0.76} pos={[0, -0.135, -0.16]} rot={[Math.PI / 2, 0, 0]} draw={suratDraw} />}
-                {name === "nametag" && <TextPlane w={0.36} h={0.12} pos={[0, -0.135, -0.1]} rot={[Math.PI / 2, 0, 0]} draw={tagDraw} />}
+                {name === "surat" && <TextPlane w={0.6} h={0.76} pos={[0, -0.128, -0.16]} rot={[Math.PI / 2, 0, 0]} draw={suratDraw} />}
+                {name === "nametag" && <TextPlane w={0.36} h={0.12} pos={[0, -0.128, -0.1]} rot={[Math.PI / 2, 0, 0]} draw={tagDraw} />}
               </group>
             );
           })}
@@ -377,10 +503,12 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
       <Part shape="capsule" a={[0.098, 0.12]} m={o.skirt ? m.leg : m.bottom} pos={[0, -0.15, 0]} scale={o.skirt ? [0.8, 1, 0.8] : 1} t={0.013} />
       <group ref={side === 1 ? kneeLG : kneeRG} position={[0, -0.29, 0]}>
         <Part shape="capsule" a={[o.shorts || o.skirt ? 0.075 : 0.09, 0.1]} m={m.leg} pos={[0, -0.13, 0]} t={0.013} />
-        <Part shape="sphere" a={[0.115, 16, 10]} m={m.shoe} pos={[0, -0.26, 0.05]} scale={[0.95, 0.62, 1.45]} t={0.013} />
-        <mesh position={[0, -0.305, 0.055]} scale={[0.95, 0.22, 1.5]} material={m.sole}>
-          <sphereGeometry args={[0.112, 14, 8]} />
-        </mesh>
+        <group ref={side === 1 ? ankleLG : ankleRG} position={[0, -0.255, 0.01]}>
+          <Part shape="sphere" a={[0.115, 16, 10]} m={m.shoe} pos={[0, -0.005, 0.04]} scale={[0.95, 0.62, 1.45]} t={0.013} />
+          <mesh position={[0, -0.05, 0.045]} scale={[0.95, 0.22, 1.5]} material={m.sole}>
+            <sphereGeometry args={[0.112, 14, 8]} />
+          </mesh>
+        </group>
       </group>
     </group>
   );
@@ -393,7 +521,9 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
       <group ref={root} visible={false}>
         <group ref={lieG}>
           <group ref={bodyG}>
-            <Part shape="capsule" a={[0.225, 0.14]} m={m.top} pos={[0, 0.78, 0]} scale={[1.05, 1, 0.86]} t={0.014} />
+            <group ref={torsoG} position={[0, 0.78, 0]}>
+              <Part shape="capsule" a={[0.225, 0.14]} m={m.top} pos={[0, 0, 0]} scale={[1.05, 1, 0.86]} t={0.014} />
+            </group>
             {o.skirt && <Part shape="cyl" a={[0.22, 0.38, 0.38, 24]} m={m.bottom} pos={[0, 0.47, 0]} scale={[1, 1, 0.9]} t={0.013} />}
             <mesh position={[0, 1.03, 0.02]} rotation={[Math.PI / 2, 0, 0]} material={m.collar}>
               <torusGeometry args={[0.13, 0.038, 8, 20]} />
@@ -471,7 +601,11 @@ export function Actor({ look, frame, held = [], seed = 1, lantern = false, bags 
                     <torusGeometry args={[0.055, look.gender === "w" ? 0.012 : 0.0075, 6, 20, Math.PI]} />
                   </mesh>
                 </group>
-                {!(o.hat === "astro") && <Hair style={hair.style} m={m.hair} />}
+                {!(o.hat === "astro") && (
+                  <group ref={hairG}>
+                    <Hair style={hair.style} m={m.hair} />
+                  </group>
+                )}
                 <Prims list={hat} />
                 {glasses && (
                   <group position={[0, 0.04, 0.4]}>
