@@ -4,7 +4,7 @@
 // pull kecil = kamera portrait lebih dekat (karakter 40-80% frame), bawaan 0.45.
 // custom=selingkuh: film "MAS, KAMU SELINGKUH YA?!" dialog ACC kimie 2026-12-28,
 // 8 adegan x 2 baris (narator+istri+adik+suami), kafe interior, grade lembut.
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import Stage, { type Clock } from "@/film/Stage";
 import { TransportTest } from "@/film/Vehicles";
 import { PLACE_INDEX } from "@/lib/places";
@@ -308,7 +308,11 @@ function muStory(): Story {
 }
 
 export default function Bersih({ storyId, t, style, time, grade, pull = 0.45, custom }: { storyId: number; t: number; style: number | null; time: number | null; grade: boolean; pull?: number; custom?: string }) {
-  if (custom === "transportasi") return <TransportTest t={t} />;
+  const [tTrans, setTTrans] = useState(t);
+  if (custom === "transportasi") {
+    if (typeof window !== "undefined") (window as unknown as { __setT: (v: number) => void }).__setT = (v: number) => setTTrans(v);
+    return <TransportTest t={tTrans} />;
+  }
   const story = useMemo(() => (custom === "selingkuh" ? selingkuhStory() : custom === "putus" ? putusStory() : custom === "dipecat" ? dipecatStory() : custom === "hotel" ? hotelStory() : custom === "ekspresi" ? ekspresiStory() : custom === "angkot" ? angkotStory() : custom === "mu" ? muStory() : makeStory(storyId)), [storyId, custom]);
   const clock = useRef<Clock>({ time: t, playing: false, seeked: true }).current;
   clock.time = t;
