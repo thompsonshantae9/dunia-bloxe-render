@@ -295,6 +295,81 @@ function AngkotLuarDetail() {
   );
 }
 
+
+/** Manchester Tahun Baru: papan dalam bus + kembang api perisai merah
+ *  trisula tulisan MU MENANG (generik, bukan logo resmi) menyala di langit. */
+function ManchesterDetail({ interior, t }: { interior: boolean; t: number }) {
+  const sign = useMemo(
+    () =>
+      canvasTex(1024, 150, (c) => {
+        c.fillStyle = "#a31621"; c.fillRect(0, 0, 1024, 150);
+        c.strokeStyle = "#ffd23f"; c.lineWidth = 8; c.strokeRect(8, 8, 1008, 134);
+        c.fillStyle = "#fff6d8"; c.textAlign = "center"; c.textBaseline = "middle";
+        c.font = "800 64px sans-serif";
+        c.fillText("MANCHESTER - TAHUN BARU", 512, 78);
+      }),
+    [],
+  );
+  const apiTex = useMemo(
+    () =>
+      canvasTex(1024, 256, (c) => {
+        c.clearRect(0, 0, 1024, 256);
+        c.fillStyle = "#ffd23f"; c.textAlign = "center"; c.textBaseline = "middle";
+        c.shadowColor = "#ff3b30"; c.shadowBlur = 34;
+        c.font = "900 118px sans-serif";
+        c.fillText("MU MENANG!", 512, 128);
+      }),
+    [],
+  );
+  // titik kembang api: perisai + trisula + ledakan bintang, menyala bergelombang
+  const pts = useMemo(() => {
+    const out: { p: [number, number, number]; c: string; ph: number }[] = [];
+    const cx = 0, cy0 = 8.9, cz = -12;
+    for (let i = 0; i <= 44; i++) { // garis perisai
+      const a = (i / 44) * Math.PI * 2;
+      const rx = Math.sin(a) * 2.2, ry = Math.cos(a) * 2.6 - Math.max(0, -Math.cos(a)) * 0.8;
+      out.push({ p: [cx + rx, cy0 + ry, cz], c: i % 3 ? "#ff3b30" : "#ffd23f", ph: i * 0.35 });
+    }
+    for (const dx of [-0.88, 0, 0.88]) { // trisula tiga mata
+      for (let i = 0; i < 9; i++) out.push({ p: [cx + dx, cy0 - 1.35 + i * 0.3, cz], c: "#ffe9a8", ph: i * 0.4 + dx });
+      out.push({ p: [cx + dx - 0.24, cy0 + 1.1, cz], c: "#ffe9a8", ph: dx }, { p: [cx + dx + 0.24, cy0 + 1.1, cz], c: "#ffe9a8", ph: dx + 1 });
+    }
+    for (let i = 0; i < 9; i++) out.push({ p: [cx - 0.96 + i * 0.24, cy0 - 1.35, cz], c: "#ffe9a8", ph: i * 0.3 });
+    const r = rng(123);
+    for (const [bx, by, col] of [[-4.6, 9.6, "#ff5b77"], [4.7, 10.0, "#ffd23f"], [-3.6, 7.0, "#ffffff"], [3.9, 6.8, "#ff3b30"]] as [number, number, string][])
+      for (let i = 0; i < 26; i++) {
+        const a = r() * Math.PI * 2, d = 0.35 + r() * 0.95;
+        out.push({ p: [bx + Math.cos(a) * d, by + Math.sin(a) * d, cz + 0.4], c: col, ph: r() * 6 });
+      }
+    return out;
+  }, []);
+  if (interior)
+    return (
+      <mesh position={[0, 2.42, -4.58]}>
+        <planeGeometry args={[3.6, 0.53]} />
+        <meshBasicMaterial map={sign} />
+      </mesh>
+    );
+  const glow = 0.72 + 0.28 * Math.sin(t * 5.2);
+  return (
+    <>
+      <mesh position={[0, 4.75, -6.9]}>
+        <planeGeometry args={[5.8, 1.45]} />
+        <meshBasicMaterial map={apiTex} transparent opacity={0.65 + 0.35 * glow} depthWrite={false} />
+      </mesh>
+      {pts.map((q, i) => {
+        const k = 0.55 + 0.45 * Math.sin(t * 6 + q.ph);
+        return (
+          <mesh key={i} position={q.p}>
+            <sphereGeometry args={[0.1 + 0.065 * k, 8, 8]} />
+            <meshBasicMaterial color={q.c} transparent opacity={0.45 + 0.55 * k} depthWrite={false} />
+          </mesh>
+        );
+      })}
+    </>
+  );
+}
+
 function Weather({ rain, stars }: { rain: boolean; stars: boolean }) {
   const ref = useRef<THREE.Group>(null!);
   const drops = useMemo(() => {
@@ -331,7 +406,7 @@ function dressing(story: Story, idx: number): Prim[] {
   const key = story.roles.P && story.scenes.length ? storyKey(story) : "";
   const out: Prim[] = [];
   const place = PLACES[sc.place];
-  if (place.id === story.prof.place && place.id !== "angkot") {
+  if (place.id === story.prof.place && place.id !== "angkot" && place.id !== "busmu") {
     // objek produksi khas profesi
     const spots: [number, number, number][] = sc.interior ? [[-2.5, -1.5, 0.35], [2.6, -1.6, -0.35], [0.2, -2.8, 0]] : [[-2.7, -0.9, 0.35], [2.8, -0.8, -0.35], [0.8, -3, 0]];
     story.prof.objects.forEach((o, i) => {
@@ -406,7 +481,7 @@ function Director({ story, clock, onScene, pullK = 1.25 }: { story: Story; clock
     const aspect = size.width / size.height;
     const pull = aspect < 1 ? 1 + (1 - aspect) * pullK : 1;
     const t = clock.time;
-    const shake = sc.cam.startsWith("ak") ? 0 : sc.cam === "chase" || story.mood === "aksi" ? 0.014 : 0.004;
+    const shake = sc.cam.startsWith("ak") || sc.cam.startsWith("mu") ? 0 : sc.cam === "chase" || story.mood === "aksi" ? 0.014 : 0.004;
     cam.position.set(k.look[0] + (k.pos[0] - k.look[0]) * pull + Math.sin(t * 5.3) * shake, k.look[1] + (k.pos[1] - k.look[1]) * pull + Math.sin(t * 6.1) * shake, k.look[2] + (k.pos[2] - k.look[2]) * pull);
     cam.lookAt(k.look[0], k.look[1], k.look[2]);
     const pc = cam as THREE.PerspectiveCamera;
@@ -439,7 +514,7 @@ function World({ story, clock, look, pullK }: { story: Story; clock: Clock; look
       const s: CharState = act(scn.acts[role], role, ctx);
       // kamera dialog dracin: close-up pembicara bersih, tokoh lain tidak
       // kepotong separuh / lengan melayang di tepi frame
-      if ((scn.cam === "dialog" || scn.cam === "dialogClose" || scn.cam.startsWith("akDepan") || scn.cam.startsWith("akClose")) && line && line.who !== "N" && line.who !== role) s.hidden = true;
+      if ((scn.cam === "dialog" || scn.cam === "dialogClose" || scn.cam.startsWith("akDepan") || scn.cam.startsWith("akClose") || scn.cam.startsWith("muDepan") || scn.cam.startsWith("muClose")) && line && line.who !== "N" && line.who !== role) s.hidden = true;
       // saling memandang
       const speaker = line && line.who !== "N" && line.who !== role ? (line.who as Role) : role === "H" ? "P" : "H";
       if (!s.walk && !s.lie && scn.acts[speaker] !== "hidden") {
@@ -475,8 +550,9 @@ function World({ story, clock, look, pullK }: { story: Story; clock: Clock; look
       {!sc.interior && PLACES[sc.place].id === "taman" && <TamanDetail />}
       {sc.interior && PLACES[sc.place].id === "hotel" && <HotelDetail />}
       {!sc.interior && PLACES[sc.place].id === "angkot" && <AngkotLuarDetail />}
+      {PLACES[sc.place].id === "busmu" && <ManchesterDetail interior={sc.interior} t={clock.time} />}
       <Prims list={extra} />
-      {!sc.interior && PLACES[sc.place].id !== "angkot" && <Sign text={PLACES[sc.place].sign} />}
+      {!sc.interior && PLACES[sc.place].id !== "angkot" && PLACES[sc.place].id !== "busmu" && <Sign text={PLACES[sc.place].sign} />}
       {!sc.interior && <Weather rain={!!TIMES[timeIdx].rain} stars={!!TIMES[timeIdx].night} />}
       <group ref={cart} position={[0, 0, 0.7]} visible={false}>
         {(key === "es" || key === "bakso") && <Prims list={PROPS[key === "es" ? "gerobakEs" : "gerobakBakso"].make()} />}
