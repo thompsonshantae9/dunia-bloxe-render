@@ -46,6 +46,12 @@ export interface CharState {
   armYawR?: number;
   kneel?: number; // 0..1 berlutut melamar satu lutut
   shadowY?: number; // lantai kontak bayangan bila root di bawah lantai
+  /** Lapisan motion hidup Bang Motion (2026-12-31, anti-kaku) */
+  actT?: number; // detik lokal adegan, untuk envelope deterministik
+  gesture?: number; // 0..1 denyut gestur bicara/reaksi saat ini
+  sway?: number; // -1..1 pindah berat badan (bahu/pinggul, kaki tetap)
+  headNod?: number; // rad angguk kepala (pitch), tertunda dari gestur
+  handPose?: "relax" | "open" | "fist" | "point" | "grip" | "flat";
 }
 
 export interface CatState {
